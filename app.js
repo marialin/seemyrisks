@@ -44,7 +44,8 @@ function parseNow() {
   const pf = SMR.parse($('paste').value);
   const n = pf.positions.length;
   if (!n) { $('parseMsg').textContent = 'No positions found yet. Copy from "Your Holdings" down to "Total Cash" and paste again.'; $('unds').textContent = ''; return null; }
-  const bits = [`Found ${n} position${n > 1 ? 's' : ''}`];
+  const nu = new Set(pf.positions.map(p => p.und)).size, no = pf.positions.filter(p => p.kind === 'opt').length;
+  const bits = [`Found ${n} position${n > 1 ? 's' : ''} (${n - no} share${n - no === 1 ? '' : 's'}/ETF lines, ${no} option${no === 1 ? '' : 's'}) on ${nu} ticker${nu > 1 ? 's' : ''}`];
   bits.push(isNaN(pf.cash) ? 'no cash line (counted as 0)' : `cash ${SMR.full(pf.cash)}`);
   if (pf.summary.nlv) bits.push(`account value ${SMR.full(pf.summary.nlv)}`);
   if (pf.shown && pf.shown[0] < pf.shown[1]) bits.push(`screen shows ${pf.shown[0]} of ${pf.shown[1]} positions – the missing value is kept constant`);
