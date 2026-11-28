@@ -23,6 +23,11 @@ create policy "read own reports"   on public.reports for select to authenticated
 create policy "add own reports"    on public.reports for insert to authenticated with check (user_id = auth.uid());
 create policy "delete own reports" on public.reports for delete to authenticated using (user_id = auth.uid());
 
+-- Only signed-in users may use this table through the website (and RLS limits them to their own rows).
+-- Needed because "Grant API access to new tables automatically" was left off.
+revoke all on public.reports from anon;
+grant select, insert, delete on public.reports to authenticated;
+
 create index if not exists reports_user_created on public.reports (user_id, created_at desc);
 
 -- Lets a signed-in person delete their own account (and, by cascade, all their reports).

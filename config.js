@@ -1,7 +1,7 @@
 // Fill these two values from Supabase: Project Settings → API.
 // The "anon public" key is designed to be public. NEVER put the "service_role" key here.
 window.SMR_CONFIG = {
-  supabaseUrl: 'PASTE_PROJECT_URL_HERE',       // e.g. https://abcdefghijk.supabase.co
-  supabaseAnonKey: 'PASTE_ANON_PUBLIC_KEY_HERE',
+  supabaseUrl: 'https://nrgpqksdiqxkpftojrip.supabase.co',       
+  supabaseAnonKey: 'sb_publishable_WDm-oz0zSv-ZuLRZ6aTuug_OyXfjUyZ',
   google: false                                  // set to true after turning on Google sign-in in Supabase
 };
