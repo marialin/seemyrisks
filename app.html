@@ -118,6 +118,7 @@ footer a{color:var(--ink-2)}
       <p class="note">In IBKR (web or app), open Portfolio, select from <em>Your Holdings</em> down to <em>Total Cash</em>, copy, and paste here. Adding the account summary above it (Maintenance Margin, Excess Liquidity) adds a margin-call estimate.</p>
       <textarea id="paste" spellcheck="false" aria-label="Pasted holdings"></textarea>
       <div class="actions">
+        <button id="analyse" class="primary" type="button">Analyse my portfolio</button>
         <button id="clear" type="button">Clear</button>
         <button id="loadSample" type="button">Load example portfolio</button>
         <span id="sampleTag" class="tag">Example portfolio – not real data</span>
@@ -132,7 +133,7 @@ footer a{color:var(--ink-2)}
       </div>
       <p class="note">Prices come from your market values. Beta is how much each holding tends to move when the index moves 1% (NVDA ≈ 1.5, gold ≈ 0). Fill any red price before running.</p>
       <div class="tbl"><table><thead><tr><th>Ticker</th><th>Price</th><th>Beta</th><th>From</th></tr></thead><tbody id="unds"></tbody></table></div>
-      <div class="actions"><button id="run" class="primary" type="button">Run risk check</button></div>
+      <div class="actions"><button id="run" type="button">Update with these prices</button></div>
       <p id="parseMsg" class="msg" role="status"></p>
     </section>
 

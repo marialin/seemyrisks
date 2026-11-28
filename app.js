@@ -122,6 +122,7 @@ $('wa').addEventListener('click', e => { if (!lastSummary) e.preventDefault(); e
 $('clear').onclick = () => { $('paste').value = ''; $('valDate').value = today(); $('sampleTag').hidden = true; overrides = {prices: {}, betas: {}}; $('unds').textContent = ''; $('parseMsg').textContent = ''; $('paste').focus(); };
 $('loadSample').onclick = () => { $('paste').value = SMR_SAMPLE; $('valDate').value = '2026-11-28'; $('sampleTag').hidden = false; overrides = {prices: {}, betas: {}}; run(); };
 $('run').onclick = run;
+$('analyse').onclick = () => { run(); if (current && $('sampleTag').hidden) $('h-result').scrollIntoView({behavior: 'smooth', block: 'start'}); };
 let deb; $('paste').addEventListener('input', () => { if (!$('sampleTag').hidden) $('valDate').value = today(); $('sampleTag').hidden = true; clearTimeout(deb); deb = setTimeout(() => { const pf = parseNow(); if (pf) fillUnderlyings(pf); }, 300); });
 ['driver', 'valDate', 'rate'].forEach(id => $(id).addEventListener('change', () => { if (current) run(); }));
 
