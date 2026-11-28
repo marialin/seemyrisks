@@ -88,7 +88,7 @@ footer a{color:var(--ink-2)}
 .readback{display:grid;gap:8px;border:1px solid var(--rule);border-radius:10px;padding:14px;background:var(--sunk)}
 .readback h3{margin:0;font-family:var(--display);font-weight:600;font-size:16px}
 .readback td:nth-child(n+4),.readback th:nth-child(n+4){text-align:right}
-.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
 .pager button{padding:4px 10px;font-size:13px;min-width:34px;justify-content:center}
 .pager button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .ok{color:var(--ok)}.warnTxt{color:var(--danger)}
@@ -132,23 +132,23 @@ footer a{color:var(--ink-2)}
       </div>
       <div class="privacy"><span aria-hidden="true">🔒</span><span>Everything is worked out in your browser. Account numbers (like U1234567) are removed before anything is saved.</span></div>
 
-      <div id="posBox" class="readback" hidden>
-        <h3>What we read from your paste</h3>
-        <p id="posCount" class="note"></p>
-        <div class="tbl"><table><thead><tr><th>#</th><th>Instrument</th><th>Type</th><th>Position</th><th>Market value</th></tr></thead><tbody id="posRows"></tbody></table></div>
-        <nav class="pager" id="pager" aria-label="Pages of positions"></nav>
-        <p id="posCheck" class="note"></p>
-      </div>
-
       <div class="step"><b>2</b><h2>Check prices and sensitivity</h2></div>
       <div class="row">
         <label for="valDate">Prices as of<input id="valDate" type="date"></label>
         <label for="driver">Market index for the scenarios<select id="driver"><option value="QQQ">Nasdaq-100 (QQQ)</option><option value="SPY">S&amp;P 500 (SPY)</option></select></label>
         <label for="rate">Interest rate %<input id="rate" type="number" step="0.25" min="0" max="15" value="4"></label>
       </div>
-      <p class="note">One row per stock or ETF: options use the price of the stock they are on, so 19 positions can share 10 rows. Every position is listed at the bottom of the report. Prices come from your market values. Beta is how much each holding tends to move when the index moves 1% (NVDA ≈ 1.5, gold ≈ 0). Fill any red price before running.</p>
+      <p class="note">One row per stock or ETF: options use the price of the stock they are on, so 19 positions can share 10 rows. Every position is listed one by one, with page numbers, below this table. Prices come from your market values. Beta is how much each holding tends to move when the index moves 1% (NVDA ≈ 1.5, gold ≈ 0). Fill any red price before running.</p>
       <div class="tbl"><table><thead><tr><th>Ticker</th><th>Price</th><th>Beta</th><th>From</th></tr></thead><tbody id="unds"></tbody></table></div>
       <div class="actions"><button id="run" type="button">Update with these prices</button></div>
+      <div id="posBox" class="readback" hidden>
+        <h3>All positions read from your paste</h3>
+        <p id="posCount" class="note"></p>
+        <div class="tbl"><table><thead><tr><th>#</th><th>Instrument</th><th>Type</th><th>Position</th><th>Market value</th></tr></thead><tbody id="posRows"></tbody></table></div>
+        <nav class="pager" id="pager" aria-label="Pages of positions"></nav>
+        <p id="posCheck" class="note"></p>
+      </div>
+
       <p id="parseMsg" class="msg" role="status"></p>
     </section>
 
@@ -186,7 +186,7 @@ footer a{color:var(--ink-2)}
     <iframe id="frame" title="Risk report"></iframe>
   </section>
 
-  <footer><a href="privacy.html">Privacy policy</a><span class="note">© SeeMyRisks</span></footer>
+  <footer><a href="./">Home</a><a href="faq.html">Guide &amp; FAQ</a><a href="privacy.html">Privacy policy</a><span class="note">© SeeMyRisks</span></footer>
   <p class="note">SeeMyRisks gives educational estimates, not financial advice. Scenarios assume each holding moves with the index by its beta and options keep today's implied volatility; real crashes raise volatility, which makes losses on sold options larger.</p>
 </main>
 

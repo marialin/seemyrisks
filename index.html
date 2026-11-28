@@ -3,14 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SeeMyRisks Stress Test</title>
+<title>SeeMyRisks</title>
+<meta name="description" content="Free tools to see how much your portfolio could lose in a market crash: a quick crash test, and a full check of your broker account with options and margin.">
 <!-- Google Tag Manager -->
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TFQJ5SQN"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TFQJ5SQN');</script>
 <!-- End Google Tag Manager -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -89,21 +85,54 @@ pre,.scroll{overflow-x:auto}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.fill{transition:width .5s ease}}
 nav a.navcta{color:var(--brick);font-weight:700}
-.ibkr{margin:14px 0 0;padding:12px 14px;border:1px solid var(--rule);border-left:3px solid var(--brick);background:var(--soft);border-radius:6px;color:var(--ink);max-width:70ch}
-.ibkr a{color:var(--brick)}.ibkr .ibkrbtn{display:inline-block;margin-top:8px;font-weight:700;text-decoration:none}
+.logo a{text-decoration:none}
+.hero{padding-bottom:clamp(20px,3vw,40px)}
+.choose{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;margin-top:26px}
+.choice{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--rule);padding:24px;text-decoration:none;color:var(--ink)}
+.choice:hover{border-color:var(--ink)}
+.choice .tag{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.choice h2{font-size:clamp(24px,2.4vw,30px)}
+.choice ul{margin:0;padding-left:18px;color:var(--mute)}.choice li{margin:3px 0}
+.choice .go{margin-top:auto;padding-top:8px;font-weight:800;color:var(--brick)}
+.choice.main{border-top:4px solid var(--brick)}
+.help{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.help a.btn{display:inline-block;padding:10px 16px;border:1px solid var(--ink);text-decoration:none;font-weight:700}
+details.more>summary{cursor:pointer;font-weight:800;font-size:clamp(22px,2.4vw,30px);list-style:none}
+details.more>summary::after{content:" +";color:var(--brick)}details.more[open]>summary::after{content:" −"}
+.flinks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:14px}.flinks a{color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
-<div class="logo">See<b>My</b>Risks</div>
-<nav><a href="#tool">Stress test</a><a href="#models">Model portfolios</a><a href="#books">Public portfolios</a><a href="#how">How to use</a><a href="#assumptions">Assumptions</a><a class="navcta" href="app.html">Check my IBKR account →</a></nav>
+<div class="logo"><a href="./">See<b>My</b>Risks</a></div>
+<nav><a href="#tool">Quick crash test</a><a href="#books">Public portfolios</a><a href="faq.html">FAQ &amp; guide</a><a class="navcta" href="app.html">Check my account →</a></nav>
 </header>
 
-<section class="band" id="tool"><div class="wrap">
-<h1>What would the last four crashes do to your portfolio?</h1>
+<section class="band hero"><div class="wrap">
+<h1>How much could you lose in the next crash?</h1>
+<p class="lede">Two free tools. Pick the one that fits you – both take a few minutes and neither gives investment advice.</p>
+<div class="choose">
+<a class="choice" href="#tool">
+<span class="tag">No sign-up · 1 minute</span>
+<h2>Quick crash test</h2>
+<ul><li>Type in your holdings by type and amount</li><li>See what the 2000, 2008, 2020 and 2022 crashes would leave you</li><li>Compare with simply holding SPY or QQQ</li></ul>
+<span class="go">Start the quick test ↓</span>
+</a>
+<a class="choice main" href="app.html">
+<span class="tag">Free sign-in by email · 3 minutes</span>
+<h2>Full account check</h2>
+<ul><li>Copy and paste your Interactive Brokers holdings</li><li>Handles options, margin and sold puts</li><li>Shows the fall that would wipe the account out, and what to close first</li><li>Save reports privately and track them over time</li></ul>
+<span class="go">Check my account →</span>
+</a>
+</div>
+<p class="note">New here? Read the <a href="faq.html">simple guide and FAQ</a>.</p>
+</div></section>
+
+<section class="band" id="tool" style="background:var(--panel)"><div class="wrap">
+<h2>Quick crash test: what would the last four crashes do to your portfolio?</h2>
 <p class="lede">Enter your holdings by type, choose how much you borrow, and see what would be left after the 2000, 2008, 2020 and 2022 crashes, next to the same money in SPY and QQQ. The holdings you enter stay in your browser and are never sent anywhere.</p>
-<p class="ibkr"><b>Have an Interactive Brokers account with options or margin?</b> Paste your IBKR holdings into the <a href="app.html">IBKR account risk check</a> to see the fall that would wipe the account out, what your sold puts commit you to buy, and which positions to close first. <a class="ibkrbtn" href="app.html">Check my IBKR account →</a></p>
+
 <div class="tool">
 <div class="card">
 <h3>Your portfolio</h3>
@@ -131,7 +160,7 @@ nav a.navcta{color:var(--brick);font-weight:700}
 </div>
 </div></section>
 
-<section class="band" id="models" style="background:var(--panel)"><div class="wrap">
+<section class="band" id="models"><div class="wrap">
 <h2>Even the safest-looking portfolios have halved before</h2>
 <p class="lede">Peak-to-trough falls on a price basis, rounded. A 4x-borrowed AI chip portfolio is shown for comparison: it is a hypothetical, not a real fund.</p>
 <div class="side">
@@ -147,35 +176,32 @@ nav a.navcta{color:var(--brick);font-weight:700}
 </div>
 </div></section>
 
-<section class="band" id="books"><div class="wrap">
+<section class="band" id="books" style="background:var(--panel)"><div class="wrap">
 <h2>Public portfolios: how concentrated are the experts?</h2>
 <p class="lede">From U.S. SEC 13F filings as of 30 September 2026. 13F filings show U.S. listed holdings only: no cash, no shorts, no private stakes. Load one into the stress test to see its crash behaviour.</p>
 <div class="books" id="booklist"></div>
 </div></section>
 
-<section class="band" id="how" style="background:var(--panel)"><div class="wrap">
-<h2>How to use it in three minutes</h2>
-<div class="steps">
-<div class="card"><div class="num">1</div><h3 style="margin-top:8px">Group your holdings</h3><p>Add each holding with its dollar value and the type closest to it. Apple and Microsoft are "Tech / Nasdaq-100", Nvidia or SanDisk "Chips / AI hardware", an S&amp;P 500 fund "US broad index".</p></div>
-<div class="card"><div class="num">2</div><h3 style="margin-top:8px">Be honest about borrowing</h3><p>Margin loans, leveraged ETFs and loans against your shares all count. 2x means you hold $2 of stock for every $1 of your own money.</p></div>
-<div class="card"><div class="num">3</div><h3 style="margin-top:8px">Compare, don't predict</h3><p>The next crash will be different. Use the gap between you and SPY or QQQ to see whether you are taking more risk than you think.</p></div>
-</div>
-<p class="lede" style="margin-top:22px">Want a public portfolio featured in a video? Suggest a fund or a well-known investor's 13F in the comments on our YouTube channel. We only analyse public portfolios and do not review personal ones.</p>
+<section class="band" id="how"><div class="wrap help">
+<div><h2>Not sure where to start?</h2><p class="lede">The guide explains each tool step by step, how to copy your holdings from Interactive Brokers, and what every number means.</p></div>
+<a class="btn" href="faq.html">Read the guide &amp; FAQ →</a>
 </div></section>
 
-<section class="band" id="assumptions"><div class="wrap">
-<h2>The assumptions, which you can edit</h2>
+<section class="band" id="assumptions" style="background:var(--panel)"><div class="wrap">
+<details class="more"><summary>The quick test's assumptions (you can edit them)</summary>
 <p class="lede">Crash moves per holding type. Index rows use historical falls; the others are rough estimates, marked approx. Change any number to your own view; your edits are kept in this browser. "Sensitivity" scales your own scenario: 1.3 means it moves 1.3 times as much as the S&amp;P 500.</p>
 <div class="scroll" style="margin-top:20px"><table class="ass">
 <thead><tr><th>Type</th><th>2000–02</th><th>2008–09</th><th>2020</th><th>2022</th><th>Sensitivity</th></tr></thead>
 <tbody id="assrows"></tbody>
 </table></div>
 <div style="margin-top:12px"><button id="resetass">Reset to defaults</button></div>
+</details>
 </div></section>
 
 <footer class="band"><div class="wrap">
+<div class="flinks"><a href="#tool">Quick crash test</a><a href="app.html">Full account check</a><a href="faq.html">Guide &amp; FAQ</a><a href="privacy.html">Privacy policy</a></div>
 <p><b>Educational tool, not financial advice.</b> SeeMyRisks does not recommend buying, selling or holding any investment, and does not review personal portfolios. Results are simplified: they use one move per crash, ignore interest, fees, dividends and the timing of margin calls, and cannot predict future markets. Hypothetical portfolios are illustrations, not real funds. Consider speaking with a licensed financial adviser before using borrowing or options.</p>
-<p><b>Privacy.</b> The holdings you type into the stress test stay in your own browser and are never sent to us or anyone else. To understand how many people visit and which pages they use, this site uses Google Analytics through Google Tag Manager, which sets cookies and collects anonymous usage data such as pages viewed, device type and approximate location. You can block this with your browser's privacy settings or an ad blocker. Questions: hello@seemyrisks.com.</p>
+<p><b>Privacy.</b> The holdings you type into the quick crash test stay in your own browser and are never sent to us or anyone else. The full account check keeps only the reports you choose to save, visible to your account only – see the <a href="privacy.html">privacy policy</a>. To understand how many people visit and which pages they use, this site uses Google Analytics through Google Tag Manager, which sets cookies and collects anonymous usage data such as pages viewed, device type and approximate location. You can block this with your browser's privacy settings or an ad blocker. Questions: hello@seemyrisks.com.</p>
 </div></footer>
 
 <script>
