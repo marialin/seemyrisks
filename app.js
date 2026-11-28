@@ -43,14 +43,57 @@ function fillUnderlyings(pf) {
 function parseNow() {
   const pf = SMR.parse($('paste').value);
   const n = pf.positions.length;
-  if (!n) { $('parseMsg').textContent = 'No positions found yet. Copy from "Your Holdings" down to "Total Cash" and paste again.'; $('unds').textContent = ''; return null; }
+  if (!n) { $('posBox').hidden = true; $('parseMsg').textContent = 'No positions found yet. Copy from "Your Holdings" down to "Total Cash" and paste again.'; $('unds').textContent = ''; return null; }
   const nu = new Set(pf.positions.map(p => p.und)).size, no = pf.positions.filter(p => p.kind === 'opt').length;
   const bits = [`Found ${n} position${n > 1 ? 's' : ''} (${n - no} share${n - no === 1 ? '' : 's'}/ETF lines, ${no} option${no === 1 ? '' : 's'}) on ${nu} ticker${nu > 1 ? 's' : ''}`];
   bits.push(isNaN(pf.cash) ? 'no cash line (counted as 0)' : `cash ${SMR.full(pf.cash)}`);
   if (pf.summary.nlv) bits.push(`account value ${SMR.full(pf.summary.nlv)}`);
   if (pf.shown && pf.shown[0] < pf.shown[1]) bits.push(`screen shows ${pf.shown[0]} of ${pf.shown[1]} positions – the missing value is kept constant`);
   $('parseMsg').textContent = bits.join(' · ') + '.';
+  showPositions(pf);
   return pf;
+}
+
+
+// ---------- read-back of every pasted position, 10 per page ----------
+const PER_PAGE = 10; let posPage = 1, posPf = null;
+function showPositions(pf, page) {
+  if (pf !== posPf) { posPf = pf; posPage = 1; }
+  if (page) posPage = page;
+  const list = pf.positions, n = list.length, pages = Math.max(1, Math.ceil(n / PER_PAGE));
+  posPage = Math.min(Math.max(1, posPage), pages);
+  const from = (posPage - 1) * PER_PAGE;
+  $('posBox').hidden = false;
+  const no = list.filter(p => p.kind === 'opt').length;
+  $('posCount').textContent = `Showing ${from + 1}–${Math.min(from + PER_PAGE, n)} of ${n} positions (${n - no} shares/ETFs, ${no} options).`;
+  const tb = $('posRows'); tb.textContent = '';
+  list.slice(from, from + PER_PAGE).forEach((p, i) => {
+    const tr = document.createElement('tr');
+    const type = p.kind === 'opt' ? (p.qty < 0 ? 'Sold ' : 'Bought ') + (p.right === 'P' ? 'put' : 'call') : (p.qty < 0 ? 'Short shares' : 'Shares');
+    [String(from + i + 1), p.label, type, p.qty.toLocaleString('en-US'), SMR.full(p.mv)].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+  const pg = $('pager'); pg.textContent = '';
+  if (pages > 1) {
+    const btn = (label, target, cur, aria) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (aria) b.setAttribute('aria-label', aria); if (cur) b.setAttribute('aria-current', 'page'); if (target < 1 || target > pages) b.disabled = true; else b.onclick = () => showPositions(pf, target); pg.appendChild(b); };
+    btn('‹', posPage - 1, false, 'Previous page');
+    for (let k = 1; k <= pages; k++) {
+      if (pages > 9 && k !== 1 && k !== pages && Math.abs(k - posPage) > 2) { if (k === 2 || k === pages - 1) { const s = document.createElement('span'); s.className = 'note'; s.textContent = '…'; pg.appendChild(s); } continue; }
+      btn(String(k), k, k === posPage, 'Page ' + k);
+    }
+    btn('›', posPage + 1, false, 'Next page');
+  }
+  // reconcile: listed market values + cash vs the account value on the screen
+  const listed = list.reduce((a, p) => a + p.mv, 0), cash = isNaN(pf.cash) ? 0 : pf.cash, total = listed + cash;
+  const chk = $('posCheck'); chk.textContent = '';
+  const line = `Positions ${SMR.full(listed)} + cash ${SMR.full(cash)} = ${SMR.full(total)}`;
+  if (pf.summary.nlv) {
+    const diff = pf.summary.nlv - total, small = Math.abs(diff) <= Math.max(100, pf.summary.nlv * 0.0005);
+    const span = document.createElement('span'); const hidden = pf.shown && pf.shown[0] < pf.shown[1]; span.className = small ? 'ok' : hidden ? '' : 'warnTxt';
+    span.textContent = small ? `${line} – matches the account value ${SMR.full(pf.summary.nlv)}. ✓`
+      : `${line}; the account value is ${SMR.full(pf.summary.nlv)}, a difference of ${SMR.full(diff)}` + (pf.shown && pf.shown[0] < pf.shown[1] ? ` – that is the ${pf.shown[1] - pf.shown[0]} position${pf.shown[1] - pf.shown[0] > 1 ? 's' : ''} your IBKR screen did not show, kept at that value.` : ' – check that every position was copied.');
+    chk.appendChild(span);
+  } else chk.textContent = line + '. Paste the account summary too to check it against your account value.';
 }
 
 function stat(v, label, cls) { const d = document.createElement('div'); d.className = 'stat ' + (cls || ''); const b = document.createElement('b'); b.textContent = v; const s = document.createElement('span'); s.textContent = label; d.append(b, s); return d; }

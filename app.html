@@ -85,6 +85,13 @@ iframe{display:block;width:100%;border:0;min-height:600px;background:var(--bg)}
 .danger{color:var(--danger)}
 footer{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
 footer a{color:var(--ink-2)}
+.readback{display:grid;gap:8px;border:1px solid var(--rule);border-radius:10px;padding:14px;background:var(--sunk)}
+.readback h3{margin:0;font-family:var(--display);font-weight:600;font-size:16px}
+.readback td:nth-child(n+4),.readback th:nth-child(n+4){text-align:right}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pager button{padding:4px 10px;font-size:13px;min-width:34px;justify-content:center}
+.pager button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ok{color:var(--ok)}.warnTxt{color:var(--danger)}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--ink-2)}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 #histChart svg{display:block;width:100%;height:auto}
@@ -124,6 +131,14 @@ footer a{color:var(--ink-2)}
         <span id="sampleTag" class="tag">Example portfolio – not real data</span>
       </div>
       <div class="privacy"><span aria-hidden="true">🔒</span><span>Everything is worked out in your browser. Account numbers (like U1234567) are removed before anything is saved.</span></div>
+
+      <div id="posBox" class="readback" hidden>
+        <h3>What we read from your paste</h3>
+        <p id="posCount" class="note"></p>
+        <div class="tbl"><table><thead><tr><th>#</th><th>Instrument</th><th>Type</th><th>Position</th><th>Market value</th></tr></thead><tbody id="posRows"></tbody></table></div>
+        <nav class="pager" id="pager" aria-label="Pages of positions"></nav>
+        <p id="posCheck" class="note"></p>
+      </div>
 
       <div class="step"><b>2</b><h2>Check prices and sensitivity</h2></div>
       <div class="row">
