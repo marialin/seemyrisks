@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SeeMyRisks Portfolio Check</title>
+<!-- Google Tag Manager (same container as the home page) -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TFQJ5SQN');</script>
+<!-- End Google Tag Manager -->
+<meta name="description" content="Paste your Interactive Brokers holdings and see what a market crash would do to your portfolio. Private: the check runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+
+/* Layout: tool header, then two columns (paste + settings | result summary + actions + saved), then the full report below. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --sunk:#f6f8fa; --ink:#101827; --ink-2:#465165; --muted:#7a8496; --rule:#d6dce4;
+  --accent:#0b6e69; --accent-ink:#ffffff; --danger:#c0262d; --danger-bg:#fbe9ea; --ok:#1d6b3a; --ok-bg:#e3f3e8; --warn-bg:#fff4dc;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1318; --surface:#171c23; --sunk:#12161c; --ink:#edf0f4; --ink-2:#bcc4cf; --muted:#8a93a1; --rule:#2a313b;
+  --accent:#3fb8b0; --accent-ink:#06201e; --danger:#f2878b; --danger-bg:#3a1d20; --ok:#8fd3a7; --ok-bg:#1b3325; --warn-bg:#352b14; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1318; --surface:#171c23; --sunk:#12161c; --ink:#edf0f4; --ink-2:#bcc4cf; --muted:#8a93a1; --rule:#2a313b;
+  --accent:#3fb8b0; --accent-ink:#06201e; --danger:#f2878b; --danger-bg:#3a1d20; --ok:#8fd3a7; --ok-bg:#1b3325; --warn-bg:#352b14; color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:24px}
+header{display:grid;gap:8px}
+.brand{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0;text-wrap:balance;max-width:20ch}
+h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0}
+p{margin:0;color:var(--ink-2);max-width:66ch}
+.lede{font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:20px;display:grid;gap:14px;min-width:0}
+.step{display:flex;gap:10px;align-items:baseline}
+.step b{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:500}
+textarea{width:100%;min-height:230px;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.45;padding:12px;border:1px solid var(--rule);border-radius:8px;background:var(--sunk);color:var(--ink)}
+label{font-size:13px;color:var(--ink-2);display:grid;gap:4px}
+input,select{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink);min-width:0}
+input.req{border-color:var(--danger);background:var(--danger-bg)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.row>label{flex:1 1 140px}
+button,.btn{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td input{width:92px;font-family:var(--mono);font-size:13px;padding:5px 7px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--sunk);border-radius:8px;padding:12px}
+.stat b{display:block;font-family:var(--mono);font-weight:500;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.stat.bad{background:var(--danger-bg)}.stat.bad b{color:var(--danger)}
+.stat.good{background:var(--ok-bg)}.stat.good b{color:var(--ok)}
+.verdict{border-radius:8px;padding:12px 14px;background:var(--danger-bg);color:var(--ink);font-size:14px}
+.verdict.good{background:var(--ok-bg)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:12.5px;color:var(--muted)}
+.msg{font-size:13px;color:var(--ink-2);min-height:1.2em}
+.saved{display:grid;gap:6px}
+.saved .item{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;font-size:13.5px}
+.saved .item div{min-width:0}
+.saved .item small{display:block;color:var(--muted)}
+.saved .item .btns{display:flex;gap:6px;flex-shrink:0}
+.saved .item button{padding:5px 10px;font-size:12.5px}
+.report{background:var(--surface);border:1px solid var(--rule);border-radius:12px;overflow:hidden;min-width:0}
+.report .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+iframe{display:block;width:100%;border:0;min-height:600px;background:var(--bg)}
+.privacy{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink-2);background:var(--sunk);border-radius:8px;padding:10px 12px}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover:not(:disabled){filter:brightness(.96)}}
+
+
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.who{font-size:13px;color:var(--ink-2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.signin{max-width:520px}
+.signin input{width:100%}
+.danger{color:var(--danger)}
+footer{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+footer a{color:var(--ink-2)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--ink-2)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+#histChart svg{display:block;width:100%;height:auto}
+#histChart text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+#histRows td{white-space:nowrap}#histRows small{display:block;color:var(--muted);font-size:11.5px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="topbar"><a class="brand" href="./" style="text-decoration:none">SeeMyRisks</a><div class="who" id="who" hidden><span id="whoEmail"></span><button id="signout" type="button">Sign out</button></div></div>
+    <h1>See what a market crash would do to your portfolio</h1>
+    <p class="lede">Paste your Interactive Brokers holdings. In seconds you get a risk report: the fall that would wipe the account out, how much your sold puts commit you to buy, and which positions to close first.</p>
+  </header>
+
+
+  <section class="panel signin" id="signin" aria-labelledby="h-signin">
+    <h2 id="h-signin">Sign in to check your own portfolio</h2>
+    <p>Your holdings stay private: the risk check runs in your browser, and reports you choose to save are visible only to you.</p>
+    <form id="signinForm" class="row" novalidate>
+      <label for="email" style="flex:1 1 260px">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <button class="primary" type="submit" id="sendLink">Email me a sign-in link</button>
+    </form>
+    <button id="google" type="button" hidden>Continue with Google</button>
+    <p id="signinMsg" class="msg" role="status"></p>
+    <p class="note">Below is an example report so you can see what you will get.</p>
+  </section>
+  <div class="grid" id="tool" hidden>
+    <section class="panel" aria-labelledby="h-paste">
+      <div class="step"><b>1</b><h2 id="h-paste">Paste your holdings</h2></div>
+      <p class="note">In IBKR (web or app), open Portfolio, select from <em>Your Holdings</em> down to <em>Total Cash</em>, copy, and paste here. Adding the account summary above it (Maintenance Margin, Excess Liquidity) adds a margin-call estimate.</p>
+      <textarea id="paste" spellcheck="false" aria-label="Pasted holdings"></textarea>
+      <div class="actions">
+        <button id="clear" type="button">Clear</button>
+        <button id="loadSample" type="button">Load example portfolio</button>
+        <span id="sampleTag" class="tag">Example portfolio – not real data</span>
+      </div>
+      <div class="privacy"><span aria-hidden="true">🔒</span><span>Everything is worked out in your browser. Account numbers (like U1234567) are removed before anything is saved.</span></div>
+
+      <div class="step"><b>2</b><h2>Check prices and sensitivity</h2></div>
+      <div class="row">
+        <label for="valDate">Prices as of<input id="valDate" type="date"></label>
+        <label for="driver">Market index for the scenarios<select id="driver"><option value="QQQ">Nasdaq-100 (QQQ)</option><option value="SPY">S&amp;P 500 (SPY)</option></select></label>
+        <label for="rate">Interest rate %<input id="rate" type="number" step="0.25" min="0" max="15" value="4"></label>
+      </div>
+      <p class="note">Prices come from your market values. Beta is how much each holding tends to move when the index moves 1% (NVDA ≈ 1.5, gold ≈ 0). Fill any red price before running.</p>
+      <div class="tbl"><table><thead><tr><th>Ticker</th><th>Price</th><th>Beta</th><th>From</th></tr></thead><tbody id="unds"></tbody></table></div>
+      <div class="actions"><button id="run" class="primary" type="button">Run risk check</button></div>
+      <p id="parseMsg" class="msg" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-result">
+      <div class="step"><b>3</b><h2 id="h-result">Your result</h2></div>
+      <div class="stats" id="stats"></div>
+      <div id="verdict" class="verdict"></div>
+      <div class="actions">
+        <button id="save" type="button" disabled>Save to my reports</button>
+        <button id="download" type="button" disabled>Download report</button>
+        <a id="wa" class="btn" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <button id="copy" type="button">Copy summary</button>
+      </div>
+      <p id="actMsg" class="msg" role="status"></p>
+      <p class="note">WhatsApp gets a short summary with no account number or holdings list. To send the full report, download it and attach the file.</p>
+
+      <div class="step" style="margin-top:6px"><b>4</b><h2>My saved reports</h2></div>
+      <div id="saved" class="saved"><p class="note" id="savedEmpty">Loading your saved reports…</p></div>
+      <div class="actions"><button id="wipeData" type="button" class="danger">Delete my account and all my reports</button></div>
+      <p id="wipeMsg" class="msg" role="status"></p>
+    </section>
+  </div>
+
+  <section class="panel" id="history" aria-labelledby="h-history" hidden>
+    <div class="step"><b>5</b><h2 id="h-history">My history: how my account tracks the market</h2></div>
+    <p>Each saved report, in date order. "QQQ shares" and "SPY shares" are how many of each your whole account would buy that day. If your account simply moved with the market, they would stay the same; a falling number means it is doing worse than the market.</p>
+    <div class="legend"><span><i style="background:var(--danger)"></i>My account</span><span><i style="background:var(--accent)"></i>Same money kept in QQQ from the first date</span></div>
+    <div id="histChart"></div>
+    <div class="tbl"><table><thead><tr><th>Date</th><th>Account value</th><th>QQQ price</th><th>= QQQ shares</th><th>SPY price</th><th>= SPY shares</th><th>Cash</th><th>Sold puts</th><th>Wipe-out fall</th></tr></thead><tbody id="histRows"></tbody></table></div>
+    <p id="histNote" class="note"></p>
+  </section>
+
+  <section class="report" aria-label="Full risk report">
+    <div class="bar"><h2 id="repTitle">Full report</h2><span class="note">Download it to keep or send the full report</span></div>
+    <iframe id="frame" title="Risk report"></iframe>
+  </section>
+
+  <footer><a href="privacy.html">Privacy policy</a><span class="note">© SeeMyRisks</span></footer>
+  <p class="note">SeeMyRisks gives educational estimates, not financial advice. Scenarios assume each holding moves with the index by its beta and options keep today's implied volatility; real crashes raise volatility, which makes losses on sold options larger.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="sample.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
