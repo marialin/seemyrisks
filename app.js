@@ -433,13 +433,13 @@ function friendly(err) {
   if (/not confirmed/i.test(m)) return 'Please confirm your email first: we have sent you a new code.';
   if (/rate limit|too many/i.test(m)) return 'Too many tries in a short time. Please wait a few minutes and try again.';
   if (/expired|invalid.*(otp|token)/i.test(m)) return 'That code is wrong or has expired. Check the latest email, or go back and ask for a new one.';
-  if (/password/i.test(m) && /(weak|short|least)/i.test(m)) return 'Please choose a longer password (at least 8 characters).';
+  if (/password/i.test(m) && /(weak|short|least|contain|character)/i.test(m)) return 'Please choose a password of at least 8 characters that has both letters and numbers.';
   return m || 'Something went wrong. Please try again.';
 }
 function askCode(mode, email) {
   codeMode = mode; codeEmail = email;
-  $('codeTitle').textContent = mode === 'signup' ? 'Confirm your email' : 'Enter your reset code';
-  $('codeHelp').textContent = `We emailed a code to ${email}. It can take a minute; check your spam folder too.`;
+  $('codeTitle').textContent = mode === 'signup' ? 'Confirm your email' : 'Reset your password';
+  $('codeHelp').textContent = `We sent an email to ${email}. Tap the button in it (it brings you back here, signed in), or type the code from it below. It can take a minute; check your spam folder too.`;
   $('code').value = ''; showForm('codeForm'); $('code').focus();
 }
 $('tabIn').onclick = () => { authMsg(); showForm('inForm'); };
@@ -455,17 +455,17 @@ $('inForm').addEventListener('submit', async e => {
   const {error} = await sb.auth.signInWithPassword({email, password});
   $('inBtn').disabled = false;
   if (!error) { authMsg(); track('sign_in'); return; }
-  if (/not confirmed/i.test(error.message || '')) { await sb.auth.resend({type: 'signup', email}); askCode('signup', email); }
+  if (/not confirmed/i.test(error.message || '')) { await sb.auth.resend({type: 'signup', email, options: {emailRedirectTo: redirect}}); askCode('signup', email); }
   authMsg(friendly(error));
 });
 $('upForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!sb) return authMsg('Sign-in is not set up yet.');
   const email = $('upEmail').value.trim(), p1 = $('upPass').value, p2 = $('upPass2').value;
   if (!validEmail(email)) return authMsg('Enter a valid email address.');
-  if (p1.length < 8) return authMsg('Please choose a password of at least 8 characters.');
+  if (p1.length < 8 || !/[A-Za-z]/.test(p1) || !/\d/.test(p1)) return authMsg('Please choose a password of at least 8 characters that has both letters and numbers.');
   if (p1 !== p2) return authMsg('The two passwords are different.');
   $('upBtn').disabled = true; authMsg('Creating your account…');
-  const {data, error} = await sb.auth.signUp({email, password: p1});
+  const {data, error} = await sb.auth.signUp({email, password: p1, options: {emailRedirectTo: redirect}});
   $('upBtn').disabled = false;
   if (error) return authMsg(friendly(error));
   track('sign_up');
@@ -490,7 +490,7 @@ $('forgotForm').addEventListener('submit', async e => {
   const email = $('fgEmail').value.trim();
   if (!validEmail(email)) return authMsg('Enter the email you signed up with.');
   $('fgBtn').disabled = true; authMsg('Sending…');
-  const {error} = await sb.auth.resetPasswordForEmail(email);
+  const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: redirect});
   $('fgBtn').disabled = false;
   if (error) return authMsg(friendly(error));
   askCode('recovery', email); authMsg();
@@ -498,7 +498,7 @@ $('forgotForm').addEventListener('submit', async e => {
 $('newPassForm').addEventListener('submit', async e => {
   e.preventDefault();
   const password = $('newPass').value;
-  if (password.length < 8) return authMsg('Please choose a password of at least 8 characters.');
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return authMsg('Please choose a password of at least 8 characters that has both letters and numbers.');
   $('npBtn').disabled = true;
   const {error} = await sb.auth.updateUser({password});
   $('npBtn').disabled = false;
@@ -530,7 +530,11 @@ run();
 showForm('inForm');
 if (sb) {
   sb.auth.getSession().then(({data}) => setUser(data.session ? data.session.user : null));
-  sb.auth.onAuthStateChange((_e, session) => { const u = session ? session.user : null; if ((u && u.id) !== (user && user.id)) setUser(u); });
+  sb.auth.onAuthStateChange((event, session) => {
+    const u = session ? session.user : null;
+    if (event === 'PASSWORD_RECOVERY') { recovering = true; setUser(u); showForm('newPassForm'); authMsg('Choose a new password to finish.'); return; }
+    if ((u && u.id) !== (user && user.id)) setUser(u);
+  });
 } else {
   setUser(null);
   authMsg('Sign-in is not set up yet: add the Supabase project URL and key to config.js.');
