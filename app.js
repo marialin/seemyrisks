@@ -6,6 +6,7 @@ const CFG = window.SMR_CONFIG || {};
 const today = () => new Date().toISOString().slice(0, 10);
 const scrub = t => String(t).replace(/\bU\d{6,9}\b/g, '[account]');
 let current = null, overrides = {prices: {}, betas: {}}, lastHTML = '', lastSummary = '', user = null;
+let base = null; // {row, a0: analysis at saved prices, live: {prices, date, at, missing} | null}
 
 const configured = CFG.supabaseUrl && !/PASTE/.test(CFG.supabaseUrl) && CFG.supabaseAnonKey && !/PASTE/.test(CFG.supabaseAnonKey);
 const sb = configured && window.supabase ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
@@ -108,6 +109,13 @@ function run() {
   if (a.missing.length) { fillUnderlyings(pf); $('parseMsg').textContent = 'Enter a price for: ' + a.missing.join(', ') + ' (options on shares you do not hold need the share price).'; return; }
   current = a;
   if ($('sampleTag').hidden) track('run_check');
+  showResult(a);
+  fillUnderlyings(pf);
+  return a;
+}
+
+function showResult(a) {
+  current = a;
   const S = $('stats'); S.textContent = '';
   const t30 = a.value(-0.3) / a.nlv - 1;
   S.append(
@@ -123,8 +131,7 @@ function run() {
   showReport(a);
   lastSummary = summaryText(a);
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(lastSummary);
-  $('download').disabled = false; $('save').disabled = !user;
-  fillUnderlyings(pf);
+  $('download').disabled = false; $('save').disabled = !user || isSample();
 }
 
 function showReport(a) {
@@ -166,25 +173,34 @@ $('wa').addEventListener('click', e => { if (!lastSummary) e.preventDefault(); e
 $('clear').onclick = () => { $('paste').value = ''; $('valDate').value = today(); $('sampleTag').hidden = true; overrides = {prices: {}, betas: {}}; $('unds').textContent = ''; $('parseMsg').textContent = ''; $('paste').focus(); };
 $('loadSample').onclick = () => { $('paste').value = SMR_SAMPLE; $('valDate').value = '2026-11-28'; $('sampleTag').hidden = false; overrides = {prices: {}, betas: {}}; run(); };
 $('run').onclick = run;
-$('analyse').onclick = () => { run(); if (current && $('sampleTag').hidden) $('h-result').scrollIntoView({behavior: 'smooth', block: 'start'}); };
+$('analyse').onclick = () => { run(); adoptUnsaved(); if (current && $('sampleTag').hidden) $('h-result').scrollIntoView({behavior: 'smooth', block: 'start'}); };
 let deb; $('paste').addEventListener('input', () => { if (!$('sampleTag').hidden) $('valDate').value = today(); $('sampleTag').hidden = true; clearTimeout(deb); deb = setTimeout(() => { const pf = parseNow(); if (pf) fillUnderlyings(pf); }, 300); });
 ['driver', 'valDate', 'rate'].forEach(id => $(id).addEventListener('change', () => { if (current) run(); }));
 
 // ---------- saved reports (private per user, enforced by row-level security) ----------
+// A new user's first own analysis replaces the example on the dashboard, marked "not saved yet".
+function adoptUnsaved() {
+  if (!user || !current || isSample() || !base || !(base.example || base.unsaved)) return;
+  base = {row: {paste: scrub($('paste').value), created_at: null}, a0: current, live: null, unsaved: true};
+  $('dashEmpty').hidden = true; $('dashBody').hidden = false; $('refreshBtn').disabled = true;
+  renderDash();
+}
+function isSample() { return $('paste').value.trim() === String(window.SMR_SAMPLE || '').trim(); }
 $('save').onclick = async () => {
   if (!current || !user) return;
+  if (isSample()) { $('actMsg').textContent = 'This is the example portfolio, so it cannot be saved as yours. Paste your own holdings first.'; return; }
   const a = current;
   $('save').disabled = true; $('actMsg').textContent = 'Saving…';
   const {error} = await sb.from('reports').insert({
-    label: `Check of ${SMR.D(new Date(a.val))}`,
+    label: `Portfolio of ${SMR.D(new Date(a.val))}`,
     paste: scrub($('paste').value).slice(0, 60000),
-    settings: {valDate: $('valDate').value || today(), driver: $('driver').value, rate: parseFloat($('rate').value) || 0, prices: overrides.prices, betas: overrides.betas},
+    settings: {valDate: $('valDate').value || today(), driver: $('driver').value, rate: parseFloat($('rate').value) || 0, prices: overrides.prices, betas: overrides.betas, live: livePasteMatches() ? base.live : null},
     nlv_text: SMR.money(a.nlv),
     wipe_text: a.wipe != null ? `wiped out at ${a.driver} ${SMR.pct(a.wipe)}` : 'no wipe-out within −99%'
   });
-  $('actMsg').textContent = error ? 'Could not save right now. Please try again.' : 'Saved to your reports. Only you can see it.';
+  $('actMsg').textContent = error ? 'Could not save right now. Please try again.' : 'Saved as your portfolio. Only you can see it, and it opens here next time you sign in.';
   $('save').disabled = false;
-  if (!error) { track('save_report'); loadSaved(); }
+  if (!error) { track('save_report'); loadSaved(); loadPortfolio(false); }
 };
 
 async function loadSaved() {
@@ -194,7 +210,7 @@ async function loadSaved() {
   const empty = t => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; box.appendChild(p); };
   if (error) return empty('Could not load your saved reports. Refresh the page to try again.');
   loadHistory();
-  if (!data.length) return empty('No saved reports yet. Run a check and press "Save to my reports".');
+  if (!data.length) return empty('No saved reports yet. Analyse your holdings and press "Save as my portfolio".');
   for (const r of data) {
     const it = document.createElement('div'); it.className = 'item';
     const info = document.createElement('div'); const t = document.createElement('span'); t.textContent = `${r.label || 'Report'} · ${r.nlv_text || ''}`;
@@ -207,7 +223,8 @@ async function loadSaved() {
       if (e2 || !row) { $('actMsg').textContent = 'Could not open that report.'; return; }
       const st = row.settings || {};
       $('paste').value = row.paste || ''; $('valDate').value = st.valDate || today(); $('driver').value = st.driver || 'QQQ'; $('rate').value = st.rate != null ? st.rate : 4;
-      overrides = {prices: st.prices || {}, betas: st.betas || {}}; $('sampleTag').hidden = true; run();
+      overrides = {prices: st.prices || {}, betas: st.betas || {}}; $('sampleTag').hidden = true;
+      const a0 = run(); if (a0 && st.live) showResult(liveAnalysis(a0, st.live));
       $('frame').scrollIntoView({behavior: 'smooth'});
     };
     const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
@@ -230,9 +247,9 @@ async function loadHistory() {
   for (const r of data) {
     const st = r.settings || {};
     try {
-      const a = SMR.analyze(SMR.parse(r.paste || ''), {valDate: (st.valDate || r.created_at.slice(0, 10)) + 'T00:00:00Z', driver: st.driver || 'QQQ', r: (st.rate || 0) / 100, prices: st.prices || {}, betas: st.betas || {}});
-      if (!(a.nlv > 0)) continue;
-      pts.push({date: st.valDate || r.created_at.slice(0, 10), saved: r.created_at, nlv: a.nlv, cash: a.cash, puts: a.commitment, wipe: a.wipe, driver: a.driver, qqq: a.prices.QQQ || null, spy: a.prices.SPY || null});
+      const a = analyzeRow(r);
+      if (!a || !(a.nlv > 0)) continue;
+      pts.push({date: (st.live && st.live.date) || st.valDate || r.created_at.slice(0, 10), saved: r.created_at, nlv: a.nlv, cash: a.cash, puts: a.commitment, wipe: a.wipe, driver: a.driver, qqq: a.prices.QQQ || null, spy: a.prices.SPY || null});
     } catch (e) { /* skip a report that no longer parses */ }
   }
   pts.sort((x, y) => (x.date + x.saved).localeCompare(y.date + y.saved));
@@ -301,39 +318,221 @@ $('wipeData').onclick = async () => {
   $('wipeMsg').textContent = 'Your account and reports have been deleted.';
 };
 
-// ---------- sign-in ----------
-function setUser(u) {
-  user = u;
-  $('signin').hidden = !!u; $('tool').hidden = !u; $('who').hidden = !u; if (!u) $('history').hidden = true;
-  $('whoEmail').textContent = u ? 'Signed in as ' + (u.email || '') : '';
-  if (u) { $('save').disabled = !current; loadSaved(); }
+// ---------- saved portfolio + live prices ----------
+function rowSettings(st, valDate) {
+  return {valDate: (valDate || st.valDate || today()) + 'T00:00:00Z', driver: st.driver || 'QQQ', r: (st.rate != null ? st.rate : 4) / 100, prices: st.prices || {}, betas: st.betas || {}};
 }
-$('signinForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = $('email').value.trim();
-  if (!/^\S+@\S+\.\S+$/.test(email)) { $('signinMsg').textContent = 'Enter a valid email address.'; return; }
-  if (!sb) { $('signinMsg').textContent = 'Sign-in is not set up yet (config.js needs the Supabase details).'; return; }
-  $('sendLink').disabled = true; $('signinMsg').textContent = 'Sending…';
-  const {error} = await sb.auth.signInWithOtp({email, options: {emailRedirectTo: redirect}});
-  $('sendLink').disabled = false;
-  if (!error) track('request_signin');
-  $('signinMsg').textContent = error ? 'Could not send the link: ' + error.message : `Check ${email} and tap the sign-in link. You can close this tab.`;
+// Analysis at the prices in the saved paste, then (if live prices were saved) moved to those prices.
+function analyzeRow(r) {
+  const st = r.settings || {};
+  const a0 = SMR.analyze(SMR.parse(r.paste || ''), rowSettings(st));
+  if (!a0.legs.length) return null;
+  return st.live ? liveAnalysis(a0, st.live) : a0;
+}
+function liveAnalysis(a0, live) {
+  const d = live.date + 'T00:00:00Z';
+  const pf = SMR.reprice(a0, live.prices || {}, d);
+  return SMR.analyze(pf, {valDate: d, driver: a0.driver, r: a0.r, prices: Object.assign({}, a0.prices, live.prices || {}), betas: overrides.betas});
+}
+// Live prices may only be saved alongside the same holdings they were applied to.
+function livePasteMatches() { return !!(base && base.live && base.row && scrub($('paste').value) === (base.row.paste || '')); }
+
+async function loadPortfolio(autoRefresh) {
+  if (!sb || !user) return;
+  $('dash').hidden = false;
+  const {data, error} = await sb.from('reports').select('id,paste,settings,created_at').order('created_at', {ascending: false}).limit(1);
+  if (error) { $('dashMsg').textContent = 'Could not load your portfolio. Refresh the page to try again.'; return; }
+  if (!data || !data.length) {
+    // New user: show the example portfolio, clearly labelled, until they paste their own.
+    if ($('sampleTag').hidden && !isSample()) { $('dashEmpty').hidden = true; return; }
+    $('paste').value = SMR_SAMPLE; $('valDate').value = '2026-11-28'; $('sampleTag').hidden = false; overrides = {prices: {}, betas: {}};
+    const ex = run();
+    base = ex ? {row: {paste: SMR_SAMPLE, created_at: null}, a0: ex, live: null, example: true} : null;
+    $('dashEmpty').hidden = false; $('dashBody').hidden = !ex; $('refreshBtn').disabled = true;
+    renderDash();
+    return;
+  }
+  const row = data[0], st = row.settings || {};
+  $('paste').value = row.paste || ''; $('valDate').value = st.valDate || today(); $('driver').value = st.driver || 'QQQ'; $('rate').value = st.rate != null ? st.rate : 4;
+  overrides = {prices: st.prices || {}, betas: st.betas || {}}; $('sampleTag').hidden = true;
+  const a0 = run();
+  if (!a0) { $('dashMsg').textContent = 'Your saved portfolio could not be read. Paste your holdings again below.'; return; }
+  base = {row, a0, live: st.live || null};
+  $('dashEmpty').hidden = true; $('h-dash').textContent = 'My portfolio'; $('dashBody').hidden = false; $('refreshBtn').disabled = false;
+  if (base.live) showResult(liveAnalysis(a0, base.live));
+  renderDash();
+  if (autoRefresh && CFG.livePrices !== false) refreshPrices(true);
+}
+
+function renderDash() {
+  if (!base) return;
+  const a0 = base.a0, now = base.live ? liveAnalysis(a0, base.live) : a0;
+  if (base.unsaved) {
+    $('h-dash').textContent = 'My portfolio (not saved yet)';
+    $('dashSrc').textContent = 'Press "Save as my portfolio" to keep it. Next time you sign in it will be here, with today\'s prices.';
+  }
+  if (base.example) {
+    $('h-dash').textContent = 'Example portfolio';
+    $('dashSrc').textContent = 'Example data with prices as of ' + SMR.D(new Date(base.a0.val)) + ' – replace it with your own holdings.';
+  }
+  const saved = new Date(base.row.created_at);
+  if (!base.example && !base.unsaved) $('dashSrc').textContent = `Holdings saved ${saved.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'})} · prices ` +
+    (base.live ? `refreshed ${new Date(base.live.at || base.live.date).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}` : `as saved (${SMR.D(new Date(a0.val))})`);
+  const d = now.nlv - a0.nlv, S = $('dashStats'); S.textContent = '';
+  S.append(
+    stat(SMR.money(now.nlv), base.live ? 'Value now' : base.example || base.unsaved ? 'Account value' : 'Value when saved'),
+    base.example || base.unsaved ? stat('—', 'Change since saved: starts after you save your own') : stat((d >= 0 ? '+' : '−') + SMR.money(Math.abs(d)).replace('−', '') + ' (' + SMR.pct(now.nlv / a0.nlv - 1, 1) + ')', 'Change since saved', d > 0 ? 'good' : d < 0 ? 'bad' : ''),
+    stat(SMR.money(now.cash), 'Cash'),
+    stat(now.commitment ? SMR.money(now.commitment) : 'None', now.commitment > now.cash ? `Sold puts – ${SMR.money(now.commitment - now.cash)} more than your cash` : 'Sold puts: shares you must buy', now.commitment > now.cash ? 'bad' : ''),
+    stat(now.wipe != null ? `${now.driver} ${SMR.pct(now.wipe)}` : 'None', 'Fall that wipes the account out', now.wipe != null && now.wipe > -0.85 ? 'bad' : now.wipe == null ? 'good' : '')
+  );
+  const tb = $('dashRows'); tb.textContent = '';
+  const unit = l => l.kind === 'opt' ? Math.abs(l.mv) / (Math.abs(l.qty) * 100) : Math.abs(l.mv / l.qty);
+  a0.legs.forEach((l, i) => {
+    const n = now.legs[i] || l, tr = document.createElement('tr');
+    const cells = [[l.label, l.kind === 'opt' ? 'option, estimated' : ''], [l.qty.toLocaleString('en-US')], [SMR.px(unit(l))], [SMR.px(unit(n))], [SMR.full(n.mv)], [(n.mv - l.mv >= 0 ? '+' : '−') + SMR.full(Math.abs(n.mv - l.mv)).replace('−', ''), '', n.mv - l.mv > 0 ? 'pos' : n.mv - l.mv < 0 ? 'neg' : '']];
+    for (const [v, sub, cls] of cells) { const td = document.createElement('td'); if (cls) td.className = cls; td.append(v); if (sub) { const sm = document.createElement('small'); sm.textContent = sub; td.appendChild(sm); } tr.appendChild(td); }
+    tb.appendChild(tr);
+  });
+  const miss = base.live && base.live.missing && base.live.missing.length ? ` No live price for ${base.live.missing.join(', ')}: kept at the saved price.` : '';
+  $('dashNote').textContent = 'Option values are estimated from today\'s share price with the volatility they had when saved. Cash' + (Math.abs(a0.other) > 1 ? ' and positions not shown on your IBKR screen are' : ' is') + ' kept at the saved amount. Share prices may be delayed.' + miss + ' To change holdings, paste a new copy and save it.';
+}
+
+async function refreshPrices(quiet) {
+  if (!base || !sb) return;
+  const syms = [...new Set(base.a0.legs.map(l => l.und).concat([base.a0.driver, 'QQQ', 'SPY']))];
+  $('refreshBtn').disabled = true; $('dashMsg').textContent = 'Getting today\'s prices…';
+  try {
+    const {data, error} = await sb.functions.invoke('quotes', {body: {symbols: syms}});
+    if (error || !data || !data.prices) throw error || new Error('no prices');
+    const prices = {}; for (const [k, v] of Object.entries(data.prices)) if (v > 0) prices[k] = v;
+    if (!Object.keys(prices).length) throw new Error('no prices');
+    base.live = {prices, date: today(), at: new Date().toISOString(), missing: syms.filter(s => !(prices[s] > 0) && base.a0.legs.some(l => l.und === s))};
+    showResult(liveAnalysis(base.a0, base.live));
+    renderDash();
+    $('dashMsg').textContent = 'Prices updated. Press "Save as my portfolio" to keep today\'s values in your history.';
+    track('refresh_prices');
+  } catch (e) {
+    $('dashMsg').textContent = quiet ? '' : 'Live prices are not available right now. You can type today\'s prices in step 2 and press "Update with these prices".';
+  }
+  $('refreshBtn').disabled = false;
+}
+$('refreshBtn').onclick = () => refreshPrices(false);
+$('pasteOwn').onclick = () => { $('paste').value = ''; $('sampleTag').hidden = true; $('valDate').value = today(); overrides = {prices: {}, betas: {}}; $('unds').textContent = ''; $('posBox').hidden = true; $('parseMsg').textContent = 'Paste your holdings above, then press Analyse my portfolio.'; $('h-paste').scrollIntoView({behavior: 'smooth', block: 'start'}); $('paste').focus({preventScroll: true}); };
+$('editBtn').onclick = () => { $('h-paste').scrollIntoView({behavior: 'smooth', block: 'start'}); $('paste').focus({preventScroll: true}); };
+
+// ---------- sign-in: email + password, one-time codes only to confirm or reset ----------
+let codeMode = null, codeEmail = '', recovering = false;
+const forms = ['inForm', 'upForm', 'codeForm', 'forgotForm', 'newPassForm'];
+function showForm(id) { forms.forEach(f => { $(f).hidden = f !== id; }); $('tabIn').setAttribute('aria-selected', String(id === 'inForm')); $('tabUp').setAttribute('aria-selected', String(id === 'upForm')); }
+const authMsg = t => { $('signinMsg').textContent = t || ''; };
+const validEmail = e => /^\S+@\S+\.\S+$/.test(e);
+function friendly(err) {
+  const m = (err && err.message) || '';
+  if (/invalid login/i.test(m)) return 'That email and password do not match. Try again, or use "Forgot password?".';
+  if (/not confirmed/i.test(m)) return 'Please confirm your email first: we have sent you a new code.';
+  if (/rate limit|too many/i.test(m)) return 'Too many tries in a short time. Please wait a few minutes and try again.';
+  if (/expired|invalid.*(otp|token)/i.test(m)) return 'That code is wrong or has expired. Check the latest email, or go back and ask for a new one.';
+  if (/password/i.test(m) && /(weak|short|least)/i.test(m)) return 'Please choose a longer password (at least 8 characters).';
+  return m || 'Something went wrong. Please try again.';
+}
+function askCode(mode, email) {
+  codeMode = mode; codeEmail = email;
+  $('codeTitle').textContent = mode === 'signup' ? 'Confirm your email' : 'Enter your reset code';
+  $('codeHelp').textContent = `We emailed a code to ${email}. It can take a minute; check your spam folder too.`;
+  $('code').value = ''; showForm('codeForm'); $('code').focus();
+}
+$('tabIn').onclick = () => { authMsg(); showForm('inForm'); };
+$('tabUp').onclick = () => { authMsg(); showForm('upForm'); };
+$('forgotBtn').onclick = () => { authMsg(); $('fgEmail').value = $('inEmail').value; showForm('forgotForm'); };
+$('fgBack').onclick = $('codeBack').onclick = () => { authMsg(); showForm('inForm'); };
+
+$('inForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb) return authMsg('Sign-in is not set up yet.');
+  const email = $('inEmail').value.trim(), password = $('inPass').value;
+  if (!validEmail(email) || !password) return authMsg('Enter your email and password.');
+  $('inBtn').disabled = true; authMsg('Signing in…');
+  const {error} = await sb.auth.signInWithPassword({email, password});
+  $('inBtn').disabled = false;
+  if (!error) { authMsg(); track('sign_in'); return; }
+  if (/not confirmed/i.test(error.message || '')) { await sb.auth.resend({type: 'signup', email}); askCode('signup', email); }
+  authMsg(friendly(error));
 });
-if (CFG.google) {
-  $('google').hidden = false;
-  $('google').onclick = () => sb && sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: redirect}});
-}
+$('upForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb) return authMsg('Sign-in is not set up yet.');
+  const email = $('upEmail').value.trim(), p1 = $('upPass').value, p2 = $('upPass2').value;
+  if (!validEmail(email)) return authMsg('Enter a valid email address.');
+  if (p1.length < 8) return authMsg('Please choose a password of at least 8 characters.');
+  if (p1 !== p2) return authMsg('The two passwords are different.');
+  $('upBtn').disabled = true; authMsg('Creating your account…');
+  const {data, error} = await sb.auth.signUp({email, password: p1});
+  $('upBtn').disabled = false;
+  if (error) return authMsg(friendly(error));
+  track('sign_up');
+  if (data.session) return authMsg();
+  if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { $('inEmail').value = email; showForm('inForm'); return authMsg('You already have an account with this email. Please sign in.'); }
+  askCode('signup', email); authMsg();
+});
+$('codeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const token = $('code').value.replace(/\s/g, '');
+  if (!/^\d{6,10}$/.test(token)) return authMsg('Enter the number code from the email.');
+  $('codeBtn').disabled = true; authMsg('Checking…');
+  if (codeMode === 'recovery') recovering = true;
+  const {error} = await sb.auth.verifyOtp({email: codeEmail, token, type: codeMode === 'signup' ? 'signup' : 'recovery'});
+  $('codeBtn').disabled = false;
+  if (error) { recovering = false; return authMsg(friendly(error)); }
+  if (codeMode === 'recovery') { showForm('newPassForm'); authMsg('Code accepted. Choose your new password.'); $('newPass').focus(); }
+  else authMsg();
+});
+$('forgotForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (!sb) return;
+  const email = $('fgEmail').value.trim();
+  if (!validEmail(email)) return authMsg('Enter the email you signed up with.');
+  $('fgBtn').disabled = true; authMsg('Sending…');
+  const {error} = await sb.auth.resetPasswordForEmail(email);
+  $('fgBtn').disabled = false;
+  if (error) return authMsg(friendly(error));
+  askCode('recovery', email); authMsg();
+});
+$('newPassForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const password = $('newPass').value;
+  if (password.length < 8) return authMsg('Please choose a password of at least 8 characters.');
+  $('npBtn').disabled = true;
+  const {error} = await sb.auth.updateUser({password});
+  $('npBtn').disabled = false;
+  if (error) return authMsg(friendly(error));
+  recovering = false; authMsg('Password saved. You are signed in.'); setUser(user);
+});
 $('signout').onclick = async () => { await sb.auth.signOut(); };
 
-// ---------- start: example report for everyone, tool after sign-in ----------
+function setUser(u) {
+  const was = user && user.id; user = u;
+  const showTool = !!u && !recovering;
+  $('signin').hidden = showTool; $('tool').hidden = !showTool; $('who').hidden = !u; $('dash').hidden = !showTool;
+  if (!showTool) $('history').hidden = true;
+  $('whoEmail').textContent = u ? 'Signed in as ' + (u.email || '') : '';
+  if (!u) {
+    base = null;
+    if (was) { showForm('inForm'); $('paste').value = SMR_SAMPLE; $('valDate').value = '2026-11-28'; $('sampleTag').hidden = false; overrides = {prices: {}, betas: {}}; run(); }
+    return;
+  }
+  if (!showTool) return;
+  $('save').disabled = !current;
+  if (!was || !base) { loadSaved(); loadPortfolio(true); }
+}
+
+// ---------- start: example report while signed out; your own portfolio once signed in ----------
 $('valDate').value = '2026-11-28';
 $('paste').value = SMR_SAMPLE; $('sampleTag').hidden = false;
 run();
+showForm('inForm');
 if (sb) {
   sb.auth.getSession().then(({data}) => setUser(data.session ? data.session.user : null));
-  sb.auth.onAuthStateChange((_e, session) => setUser(session ? session.user : null));
+  sb.auth.onAuthStateChange((_e, session) => { const u = session ? session.user : null; if ((u && u.id) !== (user && user.id)) setUser(u); });
 } else {
   setUser(null);
-  $('signinMsg').textContent = 'Sign-in is not set up yet: add the Supabase project URL and anon key to config.js.';
+  authMsg('Sign-in is not set up yet: add the Supabase project URL and key to config.js.');
 }
 })();

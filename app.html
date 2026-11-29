@@ -9,22 +9,11 @@
 <!-- End Google Tag Manager -->
 <meta name="description" content="Paste your Interactive Brokers holdings and see what a market crash would do to your portfolio. Private: the check runs in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css">
 <style>
 
 /* Layout: tool header, then two columns (paste + settings | result summary + actions + saved), then the full report below. */
-:root{
-  --bg:#eef1f4; --surface:#ffffff; --sunk:#f6f8fa; --ink:#101827; --ink-2:#465165; --muted:#7a8496; --rule:#d6dce4;
-  --accent:#0b6e69; --accent-ink:#ffffff; --danger:#c0262d; --danger-bg:#fbe9ea; --ok:#1d6b3a; --ok-bg:#e3f3e8; --warn-bg:#fff4dc;
-  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
-}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f1318; --surface:#171c23; --sunk:#12161c; --ink:#edf0f4; --ink-2:#bcc4cf; --muted:#8a93a1; --rule:#2a313b;
-  --accent:#3fb8b0; --accent-ink:#06201e; --danger:#f2878b; --danger-bg:#3a1d20; --ok:#8fd3a7; --ok-bg:#1b3325; --warn-bg:#352b14; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0f1318; --surface:#171c23; --sunk:#12161c; --ink:#edf0f4; --ink-2:#bcc4cf; --muted:#8a93a1; --rule:#2a313b;
-  --accent:#3fb8b0; --accent-ink:#06201e; --danger:#f2878b; --danger-bg:#3a1d20; --ok:#8fd3a7; --ok-bg:#1b3325; --warn-bg:#352b14; color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
 .wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:24px}
@@ -98,6 +87,25 @@ footer a{color:var(--ink-2)}
 #histChart svg{display:block;width:100%;height:auto}
 #histChart text{fill:var(--muted);font-family:var(--mono);font-size:11px}
 #histRows td{white-space:nowrap}#histRows small{display:block;color:var(--muted);font-size:11.5px}
+
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--rule)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 12px;font-weight:700;color:var(--ink-2)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.authform{display:grid;gap:12px;max-width:460px}
+.authform input{width:100%;font-size:16px;padding:10px 12px}
+.linkbtn{background:none!important;border:0!important;color:var(--ink-2)!important;text-decoration:underline;padding:9px 6px!important}
+.dash{gap:16px;grid-template-columns:minmax(0,1fr)}
+main.wrap{grid-template-columns:minmax(0,1fr)}
+.dstats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+.dashhead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+.dstats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.dtable td,.dtable th{white-space:nowrap}
+.dtable td:nth-child(n+2),.dtable th:nth-child(n+2){text-align:right}
+.dtable td small{display:block;color:var(--muted);font-size:11.5px}
+.exbanner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--warn-bg);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px}
+.exbanner div{flex:1 1 320px;min-width:0}
+.empty h3{margin:0;font-family:var(--display)}
+.pos{color:var(--ok)}.neg{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -111,16 +119,67 @@ footer a{color:var(--ink-2)}
 
 
   <section class="panel signin" id="signin" aria-labelledby="h-signin">
-    <h2 id="h-signin">Sign in to check your own portfolio</h2>
-    <p>Your holdings stay private: the risk check runs in your browser, and reports you choose to save are visible only to you.</p>
-    <form id="signinForm" class="row" novalidate>
-      <label for="email" style="flex:1 1 260px">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-      <button class="primary" type="submit" id="sendLink">Email me a sign-in link</button>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabIn" aria-selected="true">Sign in</button>
+      <button type="button" role="tab" id="tabUp" aria-selected="false">Create a free account</button>
+    </div>
+
+    <form id="inForm" class="authform" novalidate>
+      <h2 id="h-signin">Sign in to your portfolio</h2>
+      <label for="inEmail">Email<input id="inEmail" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+      <label for="inPass">Password<input id="inPass" type="password" autocomplete="current-password" required></label>
+      <div class="actions"><button class="primary" type="submit" id="inBtn">Sign in</button><button type="button" class="linkbtn" id="forgotBtn">Forgot password?</button></div>
     </form>
-    <button id="google" type="button" hidden>Continue with Google</button>
+
+    <form id="upForm" class="authform" novalidate hidden>
+      <h2>Create your free account</h2>
+      <label for="upEmail">Email<input id="upEmail" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+      <label for="upPass">Password (at least 8 characters)<input id="upPass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label for="upPass2">Type the password again<input id="upPass2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="actions"><button class="primary" type="submit" id="upBtn">Create account</button></div>
+      <p class="note">We email you a one-time code once, to confirm the address is yours.</p>
+    </form>
+
+    <form id="codeForm" class="authform" novalidate hidden>
+      <h2 id="codeTitle">Enter the code we emailed you</h2>
+      <p id="codeHelp" class="note"></p>
+      <label for="code">Code<input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required></label>
+      <div class="actions"><button class="primary" type="submit" id="codeBtn">Continue</button><button type="button" class="linkbtn" id="codeBack">Back</button></div>
+    </form>
+
+    <form id="forgotForm" class="authform" novalidate hidden>
+      <h2>Reset your password</h2>
+      <label for="fgEmail">Email<input id="fgEmail" type="email" autocomplete="username" required></label>
+      <div class="actions"><button class="primary" type="submit" id="fgBtn">Email me a code</button><button type="button" class="linkbtn" id="fgBack">Back to sign in</button></div>
+    </form>
+
+    <form id="newPassForm" class="authform" novalidate hidden>
+      <h2>Choose a new password</h2>
+      <label for="newPass">New password (at least 8 characters)<input id="newPass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="actions"><button class="primary" type="submit" id="npBtn">Save new password</button></div>
+    </form>
+
     <p id="signinMsg" class="msg" role="status"></p>
-    <p class="note">Below is an example report so you can see what you will get.</p>
+    <p class="note">Your holdings stay private: the risk check runs in your browser, and what you save is visible only to you. Below is an example report so you can see what you will get.</p>
   </section>
+
+  <section class="panel dash" id="dash" aria-labelledby="h-dash" hidden>
+    <div class="dashhead">
+      <div><h2 id="h-dash">My portfolio</h2><p id="dashSrc" class="note"></p></div>
+      <div class="actions"><button class="primary" type="button" id="refreshBtn">Refresh prices</button><button type="button" id="editBtn">Update my holdings</button></div>
+    </div>
+    <p id="dashMsg" class="msg" role="status"></p>
+    <div id="dashEmpty" class="exbanner" role="note" hidden>
+      <div><b>Example portfolio – not your account.</b> This is what your dashboard will look like. Paste your own Interactive Brokers holdings to replace it, then press <b>Save as my portfolio</b>.</div>
+      <button class="primary" type="button" id="pasteOwn">Paste my own holdings</button>
+    </div>
+    <div id="dashBody" hidden>
+      <div class="stats dstats" id="dashStats"></div>
+      <div class="tbl"><table class="dtable"><thead><tr><th>Position</th><th>Qty</th><th>Price saved</th><th>Price now</th><th>Value now</th><th>Change</th></tr></thead><tbody id="dashRows"></tbody></table></div>
+      <p class="note" id="dashNote"></p>
+    </div>
+  </section>
+
   <div class="grid" id="tool" hidden>
     <section class="panel" aria-labelledby="h-paste">
       <div class="step"><b>1</b><h2 id="h-paste">Paste your holdings</h2></div>
@@ -159,7 +218,7 @@ footer a{color:var(--ink-2)}
       <div class="stats" id="stats"></div>
       <div id="verdict" class="verdict"></div>
       <div class="actions">
-        <button id="save" type="button" disabled>Save to my reports</button>
+        <button id="save" type="button" disabled>Save as my portfolio</button>
         <button id="download" type="button" disabled>Download report</button>
         <a id="wa" class="btn" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
         <button id="copy" type="button">Copy summary</button>

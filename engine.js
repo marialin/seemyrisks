@@ -146,6 +146,20 @@ function analyze(pf, opt) {
     puts, commitment, calls, shortStock, curves, table, shown:pf.shown, value, index};
 }
 
+
+// ---------- reprice a saved portfolio at new share prices (options keep their implied volatility) ----------
+function reprice(a, newPrices, valDate) {
+  const val = new Date(valDate || Date.now());
+  const positions = a.legs.map(l => {
+    const S = newPrices[l.und] > 0 ? newPrices[l.und] : a.prices[l.und];
+    let mv;
+    if (l.kind === 'stk') mv = l.qty * S;
+    else { const T = Math.max((l.exp - val) / 864e5, 0) / 365; mv = l.qty * 100 * bs(l.right, S, l.K, T, a.r, l.q, l.iv); }
+    return {kind: l.kind, und: l.und, right: l.right, K: l.K, exp: l.exp, qty: l.qty, mv, avg: l.avg, name: l.name, label: l.label, qtyText: l.qtyText};
+  });
+  const listed = positions.reduce((t, p) => t + p.mv, 0);
+  return {positions, cash: a.cash, summary: {nlv: a.cash + a.other + listed}, shown: a.shown};
+}
 // ---------- formatting ----------
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function money(v, d) {
@@ -180,9 +194,9 @@ function chartSVG(a) {
 }
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 
-const CSS = `:root{--bg:#eef1f4;--surface:#fff;--ink:#101827;--ink-2:#465165;--muted:#7a8496;--rule:#d6dce4;--grid:#e6eaef;--s1:#d9582b;--s2:#2a78d6;--s3:#0b6e69;--danger-bg:#fbe9ea;--danger:#c0262d;--ok-bg:#e3f3e8;--ok:#1d6b3a;--display:"Archivo","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--surface:#171c23;--ink:#edf0f4;--ink-2:#bcc4cf;--muted:#8a93a1;--rule:#2a313b;--grid:#232a33;--s1:#e6744a;--s2:#5a9ae8;--s3:#3fb8b0;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1318;--surface:#171c23;--ink:#edf0f4;--ink-2:#bcc4cf;--muted:#8a93a1;--rule:#2a313b;--grid:#232a33;--s1:#e6744a;--s2:#5a9ae8;--s3:#3fb8b0;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}
+const CSS = `:root{--bg:#e7e4df;--surface:#fff;--ink:#161412;--ink-2:#5d5853;--muted:#837d76;--rule:#cfcac2;--grid:#e3dfd9;--s1:#c8371e;--s2:#2b3a55;--s3:#9a948c;--danger-bg:#f8e7e3;--danger:#b3261e;--ok-bg:#e6f0e6;--ok:#2f6b3f;--display:"Schibsted Grotesk",system-ui,sans-serif;--body:"Schibsted Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171513;--surface:#221f1c;--ink:#efebe5;--ink-2:#c3bcb3;--muted:#a8a199;--rule:#3a3531;--grid:#2c2824;--s1:#ec5a3e;--s2:#9fb0cc;--s3:#7d776f;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171513;--surface:#221f1c;--ink:#efebe5;--ink-2:#c3bcb3;--muted:#a8a199;--rule:#3a3531;--grid:#2c2824;--s1:#ec5a3e;--s2:#9fb0cc;--s3:#7d776f;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
 .wrap{max-width:860px;margin:0 auto;padding:32px 16px 56px;display:grid;gap:32px}
 h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0}
@@ -242,7 +256,7 @@ function render(a, o) {
   if (naked.length) notes.push(`Sold calls on ${naked.join(', ')} are not fully covered by shares – a sharp rise there has no limit on losses.`);
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>${CSS}</style>${o.head || ''}</head><body>${o.header || ''}<main class="wrap">
+<title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>${CSS}</style>${o.head || ''}</head><body>${o.header || ''}<main class="wrap">
 <header><p class="eyebrow">${esc(o.eyebrow || 'SeeMyRisks · portfolio risk check')}</p><h1>${esc(o.h1 || 'What a market fall would do to this account')}</h1>
 <p class="lede">${esc(o.subtitle || `Positions as pasted, prices as of ${D(a.val)} · US dollars`)}</p></header>
 ${o.top || ''}
@@ -276,6 +290,6 @@ ${o.bottom || ''}
 </main>${o.footerHTML || ''}</body></html>`;
 }
 
-const api = {parse, analyze, render, bs, impliedVol, money, pct, px, full, D, BETA, chartSVG};
+const api = {parse, analyze, render, reprice, bs, impliedVol, money, pct, px, full, D, BETA, chartSVG};
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SMR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

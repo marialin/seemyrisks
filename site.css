@@ -1,16 +1,16 @@
-/* SeeMyRisks shared look: cool grey ground, white panels, navy ink, teal actions, red for losses.
+/* SeeMyRisks shared look: stone ground, white panels, near-black ink, brick red for actions and losses.
    Every page links this file for the same tokens, header and footer. */
 :root{
-  --bg:#eef1f4; --surface:#ffffff; --sunk:#f6f8fa; --ink:#101827; --ink-2:#465165; --muted:#7a8496; --rule:#d6dce4;
-  --accent:#0b6e69; --accent-ink:#ffffff; --danger:#c0262d; --danger-bg:#fbe9ea; --ok:#1d6b3a; --ok-bg:#e3f3e8; --warn-bg:#fff4dc;
-  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --bg:#e7e4df; --surface:#ffffff; --sunk:#f4f2ee; --ink:#161412; --ink-2:#5d5853; --muted:#837d76; --rule:#cfcac2;
+  --accent:#c8371e; --accent-ink:#ffffff; --danger:#b3261e; --danger-bg:#f8e7e3; --ok:#2f6b3f; --ok-bg:#e6f0e6; --warn-bg:#f7efdc;
+  --display:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --body:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f1318; --surface:#171c23; --sunk:#12161c; --ink:#edf0f4; --ink-2:#bcc4cf; --muted:#8a93a1; --rule:#2a313b;
-  --accent:#3fb8b0; --accent-ink:#06201e; --danger:#f2878b; --danger-bg:#3a1d20; --ok:#8fd3a7; --ok-bg:#1b3325; --warn-bg:#352b14; color-scheme:dark}}
+  --bg:#171513; --surface:#221f1c; --sunk:#1c1a17; --ink:#efebe5; --ink-2:#c3bcb3; --muted:#a8a199; --rule:#3a3531;
+  --accent:#ec5a3e; --accent-ink:#1a0d09; --danger:#f08a7e; --danger-bg:#3b211c; --ok:#93cfa3; --ok-bg:#1e3124; --warn-bg:#352c18; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f1318; --surface:#171c23; --sunk:#12161c; --ink:#edf0f4; --ink-2:#bcc4cf; --muted:#8a93a1; --rule:#2a313b;
-  --accent:#3fb8b0; --accent-ink:#06201e; --danger:#f2878b; --danger-bg:#3a1d20; --ok:#8fd3a7; --ok-bg:#1b3325; --warn-bg:#352b14; color-scheme:dark}
+  --bg:#171513; --surface:#221f1c; --sunk:#1c1a17; --ink:#efebe5; --ink-2:#c3bcb3; --muted:#a8a199; --rule:#3a3531;
+  --accent:#ec5a3e; --accent-ink:#1a0d09; --danger:#f08a7e; --danger-bg:#3b211c; --ok:#93cfa3; --ok-bg:#1e3124; --warn-bg:#352c18; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
