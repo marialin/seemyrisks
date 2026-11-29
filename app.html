@@ -10,6 +10,7 @@
 <meta name="description" content="Paste your Interactive Brokers holdings and see what a market crash would do to your portfolio. Private: the check runs in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
 <style>
 
 /* Layout: tool header, then two columns (paste + settings | result summary + actions + saved), then the full report below. */
@@ -27,7 +28,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
 .wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:24px}
-header{display:grid;gap:8px}
+main>header{display:grid;gap:8px}
 .brand{font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0;text-wrap:balance;max-width:20ch}
 h2{font-family:var(--display);font-weight:600;font-size:18px;margin:0}
@@ -100,9 +101,10 @@ footer a{color:var(--ink-2)}
 </style>
 </head>
 <body>
+<header class="site-head"><div class="in"><a class="site-brand" href="./">See<b>My</b>Risks</a><nav class="site-nav" aria-label="Main"><a href="./#tool">Quick crash test</a><a href="./#examples">Examples</a><a href="faq.html">Guide &amp; FAQ</a><a class="cta" href="app.html" aria-current="page">Check my account</a></nav></div></header>
 <main class="wrap">
   <header>
-    <div class="topbar"><a class="brand" href="./" style="text-decoration:none">SeeMyRisks</a><div class="who" id="who" hidden><span id="whoEmail"></span><button id="signout" type="button">Sign out</button></div></div>
+    <div class="topbar"><p class="brand">Full account check</p><div class="who" id="who" hidden><span id="whoEmail"></span><button id="signout" type="button">Sign out</button></div></div>
     <h1>See what a market crash would do to your portfolio</h1>
     <p class="lede">Paste your Interactive Brokers holdings. In seconds you get a risk report: the fall that would wipe the account out, how much your sold puts commit you to buy, and which positions to close first.</p>
   </header>
@@ -186,9 +188,13 @@ footer a{color:var(--ink-2)}
     <iframe id="frame" title="Risk report"></iframe>
   </section>
 
-  <footer><a href="./">Home</a><a href="faq.html">Guide &amp; FAQ</a><a href="privacy.html">Privacy policy</a><span class="note">© SeeMyRisks</span></footer>
   <p class="note">SeeMyRisks gives educational estimates, not financial advice. Scenarios assume each holding moves with the index by its beta and options keep today's implied volatility; real crashes raise volatility, which makes losses on sold options larger.</p>
 </main>
+<footer class="site-foot"><div class="in">
+<nav aria-label="Footer"><a href="./">Home</a><a href="./#tool">Quick crash test</a><a href="./#examples">Example reports</a><a href="app.html">Check my account</a><a href="faq.html">Guide &amp; FAQ</a><a href="privacy.html">Privacy policy</a></nav>
+<p><b>Educational tool, not financial advice.</b> SeeMyRisks does not recommend buying, selling or holding any investment. Results are simplified estimates and cannot predict future markets. Consider speaking with a licensed financial adviser before using borrowing or options.</p>
+<p>Questions: hello@seemyrisks.com · © SeeMyRisks</p>
+</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script src="config.js"></script>

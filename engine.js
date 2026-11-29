@@ -150,6 +150,7 @@ function analyze(pf, opt) {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function money(v, d) {
   const a = Math.abs(v), s = v < 0 ? '−' : '';
+  if (a >= 1e9) return s + 'US$' + (a / 1e9).toFixed(d == null ? (a >= 1e11 ? 0 : 2) : d) + 'B';
   if (a >= 1e6) return s + 'US$' + (a / 1e6).toFixed(d == null ? 2 : d) + 'm';
   if (a >= 1e4) return s + 'US$' + Math.round(a / 1e3) + 'k';
   return s + 'US$' + Math.round(a).toLocaleString('en-US');
@@ -161,35 +162,35 @@ const D = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year
 
 function chartSVG(a) {
   const W = 760, H = 380, L = 64, R = 16, T = 16, B = 44;
-  const xs = a.curves.map(c => c.m), ys = a.curves.flatMap(c => [c.asis, c.noputs, c.index]);
+  const xs = a.curves.map(c => c.m), ys = a.curves.flatMap(c => a.puts.length ? [c.asis, c.noputs, c.index] : [c.asis, c.index]);
   const x0 = xs[0], x1 = xs[xs.length - 1];
   let y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
   const step = niceStep((y1 - y0) / 6); y0 = Math.floor(y0 / step) * step; y1 = Math.ceil(y1 / step) * step;
   const X = m => L + (m - x0) / (x1 - x0) * (W - L - R), Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
   let g = '';
   for (let v = y0; v <= y1 + 1e-6; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"${Math.abs(v) < 1e-6 ? ' stroke="var(--ink-2)" stroke-width="1.5"' : ''}/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${money(v, 1)}</text>`;
-  for (let m = -0.8; m <= 0.4001; m += 0.2) g += `<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H - B}" stroke="var(--grid)"/><text x="${X(m)}" y="${H - B + 18}" text-anchor="middle">${pct(m)}</text>`;
+  for (let m = -0.8; m <= 0.4001; m += 0.2) g += `<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H - B}" stroke="var(--grid)"/><text x="${X(m)}" y="${H - B + 18}" text-anchor="middle">${pct(Math.round(m * 100) / 100)}</text>`;
   const path = k => 'M' + a.curves.map(c => X(c.m).toFixed(1) + ',' + Y(c[k]).toFixed(1)).join('L');
   let marks = `<line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 4"/>`;
   if (a.wipe != null) marks += `<circle cx="${X(a.wipe)}" cy="${Y(0)}" r="5" fill="var(--s1)"/><text x="${X(a.wipe) + 8}" y="${Y(0) - 8}" fill="var(--s1)" style="font-family:var(--body);font-size:12px;font-weight:600">Wiped out at ${a.driver} ${pct(a.wipe)}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Account value as ${a.driver} rises or falls"><g class="axis">${g}</g>
-<path d="${path('index')}" fill="none" stroke="var(--s3)" stroke-width="2.5"/><path d="${path('noputs')}" fill="none" stroke="var(--s2)" stroke-width="2.5"/>
+<path d="${path('index')}" fill="none" stroke="var(--s3)" stroke-width="2.5"/>${a.puts.length ? `<path d="${path('noputs')}" fill="none" stroke="var(--s2)" stroke-width="2.5"/>` : ''}
 <path d="${path('asis')}" fill="none" stroke="var(--s1)" stroke-width="3"/>${marks}
-<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="axis-title">${a.driver} change from today (${px(a.S0)})</text></svg>`;
+<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="axis-title">${a.driver} change from today${a.S0 > 0 ? ' (' + px(a.S0) + ')' : ''}</text></svg>`;
 }
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 
-const CSS = `:root{--bg:#f7f8f9;--surface:#fff;--ink:#14171a;--ink-2:#4a5058;--muted:#7a818a;--rule:#dde1e6;--grid:#e8ebee;--s1:#eb6834;--s2:#2a78d6;--s3:#1baf7a;--danger-bg:#fbebeb;--danger:#b3261e;--ok-bg:#e5f4e4;--ok:#1d6b2f;--display:"Source Serif 4",Georgia,serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121416;--surface:#1a1d20;--ink:#eef0f2;--ink-2:#c0c5cb;--muted:#8d949c;--rule:#2c3136;--grid:#262a2e;--s1:#d95926;--s2:#3987e5;--s3:#199e70;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121416;--surface:#1a1d20;--ink:#eef0f2;--ink-2:#c0c5cb;--muted:#8d949c;--rule:#2c3136;--grid:#262a2e;--s1:#d95926;--s2:#3987e5;--s3:#199e70;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}
+const CSS = `:root{--bg:#eef1f4;--surface:#fff;--ink:#101827;--ink-2:#465165;--muted:#7a8496;--rule:#d6dce4;--grid:#e6eaef;--s1:#d9582b;--s2:#2a78d6;--s3:#0b6e69;--danger-bg:#fbe9ea;--danger:#c0262d;--ok-bg:#e3f3e8;--ok:#1d6b3a;--display:"Archivo","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--surface:#171c23;--ink:#edf0f4;--ink-2:#bcc4cf;--muted:#8a93a1;--rule:#2a313b;--grid:#232a33;--s1:#e6744a;--s2:#5a9ae8;--s3:#3fb8b0;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1318;--surface:#171c23;--ink:#edf0f4;--ink-2:#bcc4cf;--muted:#8a93a1;--rule:#2a313b;--grid:#232a33;--s1:#e6744a;--s2:#5a9ae8;--s3:#3fb8b0;--danger-bg:#3a1f1d;--danger:#f19a93;--ok-bg:#1d3322;--ok:#8fd19e;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
 .wrap{max-width:860px;margin:0 auto;padding:32px 16px 56px;display:grid;gap:32px}
-h1{font-family:var(--display);font-weight:650;font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0}
-h2{font-family:var(--display);font-weight:650;font-size:23px;margin:0 0 6px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,38px);line-height:1.15;margin:0}
+h2{font-family:var(--display);font-weight:600;font-size:23px;margin:0 0 6px}
 p{margin:0;max-width:68ch;color:var(--ink-2)}.small{font-size:13px;color:var(--muted)}
 .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:8px}
 .lede{font-size:18px;margin-top:12px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .fact{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
 .fact b{display:block;font-family:var(--mono);font-size:21px;font-weight:500;font-variant-numeric:tabular-nums}
 .fact span{font-size:13px;color:var(--muted)}.fact.bad{background:var(--danger-bg);border-color:transparent}.fact.bad b{color:var(--danger)}
@@ -213,12 +214,13 @@ function render(a, o) {
   const comRatio = a.commitment / a.nlv;
   const facts = [
     [money(a.nlv), 'Account value now', ''],
-    [money(a.cash), 'Cash in the account', ''],
-    [money(a.commitment), `Shares you must buy if all sold puts are exercised (${comRatio.toFixed(2)}× the account)`, a.commitment > a.cash ? 'bad' : ''],
-    [a.wipe != null ? `${a.driver} ${pct(a.wipe)}` : 'Not within −99%', a.wipe != null ? `Fall that wipes the account out (${a.driver} ≈ ${px(a.S0 * (1 + a.wipe))})` : `Fall that wipes the account out`, a.wipe != null && a.wipe > -0.6 ? 'bad' : ''],
+    [o.cashText || money(a.cash), o.cashLabel || 'Cash in the account', ''],
+    a.commitment ? [money(a.commitment), `Shares you must buy if all sold puts are exercised (${comRatio.toFixed(2)}× the account)`, a.commitment > a.cash ? 'bad' : ''] : ['None', 'Sold puts: no promises to buy more shares', ''],
+    [a.wipe != null ? `${a.driver} ${pct(a.wipe)}` : 'None', a.wipe != null ? (a.S0 > 0 ? `Fall that wipes the account out (${a.driver} ≈ ${px(a.S0 * (1 + a.wipe))})` : 'Fall that wipes the account out') : 'Fall that wipes the account out – none without borrowing', a.wipe != null && a.wipe > -0.6 ? 'bad' : ''],
   ];
   if (a.marginBound != null) facts.push([`${a.driver} ${pct(a.marginBound)}`, 'Margin call at the latest by this fall – likely earlier', a.marginBound > -0.4 ? 'bad' : '']);
-  facts.push([Math.round(a.nlv / a.S0).toLocaleString('en-US'), `Account value in ${a.driver} shares`, '']);
+  if (a.S0 > 0) facts.push([Math.round(a.nlv / a.S0).toLocaleString('en-US'), `Account value in ${a.driver} shares`, '']);
+  else facts.push([pct(a.value(-0.3) / a.nlv - 1), `If ${a.driver} falls 30%`, a.value(-0.3) / a.nlv - 1 < -0.4 ? 'bad' : '']);
 
   const verdict = a.commitment > a.cash
     ? `The sold puts promise to buy ${money(a.commitment)} of shares, but the account holds ${money(a.cash)} in cash. If they are all exercised, about <b>${money(shortfall)}</b> would have to be borrowed from the broker – at exactly the moment prices have fallen.`
@@ -229,9 +231,9 @@ function render(a, o) {
 
   const callRows = Object.entries(a.calls).map(([u, c]) => `<tr><td>${u}</td><td>${c.short.toLocaleString()}</td><td>${c.shares.toLocaleString()}</td><td class="${c.shares >= c.short ? 'pos' : 'neg'}">${c.shares >= c.short ? 'Covered' : 'Not covered: ' + (c.short - c.shares).toLocaleString() + ' shares'}</td></tr>`).join('');
 
-  const tRows = a.table.map(t => `<tr><td>${a.driver} ${pct(t.m)}<small>${px(a.S0 * (1 + t.m))}</small></td><td class="${t.asis < 0 ? 'neg' : ''}">${money(t.asis)}<small>${pct(t.asis / a.nlv - 1)}</small></td><td>${money(t.noputs)}<small>${pct(t.noputs / a.nlv - 1)}</small></td><td>${money(t.index)}<small>${pct(t.m)}</small></td></tr>`).join('');
+  const tRows = a.table.map(t => `<tr><td>${a.driver} ${pct(t.m)}${a.S0 > 0 ? '<small>' + px(a.S0 * (1 + t.m)) + '</small>' : ''}</td><td class="${t.asis < 0 ? 'neg' : ''}">${money(t.asis)}<small>${pct(t.asis / a.nlv - 1)}</small></td>${a.puts.length ? `<td>${money(t.noputs)}<small>${pct(t.noputs / a.nlv - 1)}</small></td>` : ''}<td>${money(t.index)}<small>${pct(t.m)}</small></td></tr>`).join('');
 
-  const legRows = a.legs.map(l => `<tr><td>${esc(l.label)}</td><td>${l.qty.toLocaleString()}</td><td>${full(l.mv)}</td><td>${l.beta}</td><td>${l.kind === 'opt' ? (l.iv * 100).toFixed(0) + '%' : '–'}</td></tr>`).join('');
+  const legRows = a.legs.map(l => `<tr><td>${esc(l.label)}</td><td>${l.qtyText != null ? esc(l.qtyText) : l.qty.toLocaleString()}</td><td>${full(l.mv)}</td><td>${l.beta}</td><td>${l.kind === 'opt' ? (l.iv * 100).toFixed(0) + '%' : '–'}</td></tr>`).join('');
 
   const notes = [];
   if (Math.abs(a.other) > Math.max(1000, a.nlv * 0.002)) notes.push(`About ${money(a.other)} of the account value is not in the pasted list${a.shown ? ` (the screen shows ${a.shown[0]} of ${a.shown[1]} positions)` : ''}; it is kept constant in every scenario.`);
@@ -240,7 +242,7 @@ function render(a, o) {
   if (naked.length) notes.push(`Sold calls on ${naked.join(', ')} are not fully covered by shares – a sharp rise there has no limit on losses.`);
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,650&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><main class="wrap">
+<title>${esc(title)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>${CSS}</style>${o.head || ''}</head><body>${o.header || ''}<main class="wrap">
 <header><p class="eyebrow">${esc(o.eyebrow || 'SeeMyRisks · portfolio risk check')}</p><h1>${esc(o.h1 || 'What a market fall would do to this account')}</h1>
 <p class="lede">${esc(o.subtitle || `Positions as pasted, prices as of ${D(a.val)} · US dollars`)}</p></header>
 ${o.top || ''}
@@ -248,10 +250,10 @@ ${o.top || ''}
 <section class="callout${a.commitment > a.cash ? '' : ' good'}"><p>${verdict}</p></section>
 ${o.mid || ''}
 <section class="panel"><h2>Account value after a market move</h2>
-<p>Each line shows what would be left if ${a.driver} moves from today's ${px(a.S0)} by the amount on the bottom axis. Below zero, the account would owe the broker money.</p>
-<div class="legend"><span><i style="background:var(--s1)"></i>As it is now</span><span><i style="background:var(--s2)"></i>Sold puts bought back today</span><span><i style="background:var(--s3)"></i>Same money all in ${a.driver}</span></div>
+<p>Each line shows what would be left if ${a.driver} moves from today's level${a.S0 > 0 ? ' (' + px(a.S0) + ')' : ''} by the amount on the bottom axis. Below zero, the account would owe the broker money.</p>
+<div class="legend"><span><i style="background:var(--s1)"></i>As it is now</span>${a.puts.length ? '<span><i style="background:var(--s2)"></i>Sold puts bought back today</span>' : ''}<span><i style="background:var(--s3)"></i>Same money all in ${a.driver}</span></div>
 ${chartSVG(a)}
-<div class="tbl"><table><tr><th>If ${a.driver} moves</th><th>As it is now</th><th>Sold puts bought back</th><th>All in ${a.driver}</th></tr>${tRows}</table></div>
+<div class="tbl"><table><tr><th>If ${a.driver} moves</th><th>As it is now</th>${a.puts.length ? '<th>Sold puts bought back</th>' : ''}<th>All in ${a.driver}</th></tr>${tRows}</table></div>
 <p class="small">Estimate. Each holding moves by its sensitivity (beta) to ${a.driver} – listed at the bottom; options repriced with Black–Scholes at the volatility implied by today's prices, moved instantly. Real falls also raise volatility, which makes sold options cost more – so actual losses on sold puts are usually larger.</p></section>
 ${a.puts.length ? `<section class="panel"><h2>Sold puts, ranked by commitment removed per dollar spent</h2>
 <p>"Commitment" is what you must pay if the shares are put to you (strike × 100 × contracts). "Cost to close" is today's market value. Close from the top down: each dollar there removes the most obligation.</p>
@@ -271,7 +273,7 @@ ${o.bottom || ''}
 <tr><td>Cash</td><td></td><td>${full(a.cash)}</td><td>0</td><td></td></tr></table></div>
 <p class="small">Interest rate ${(a.r * 100).toFixed(1)}%. Option prices = market value ÷ (contracts × 100). Margin-call level is a bound from the broker's excess liquidity: the call comes no later than this, and usually earlier, because the margin required rises as prices fall. This is an educational estimate, not financial advice.</p></section>
 <footer class="small">${esc(o.footer || 'Made with SeeMyRisks · seemyrisks.com · Educational estimate, not financial advice.')}</footer>
-</main></body></html>`;
+</main>${o.footerHTML || ''}</body></html>`;
 }
 
 const api = {parse, analyze, render, bs, impliedVol, money, pct, px, full, D, BETA, chartSVG};
