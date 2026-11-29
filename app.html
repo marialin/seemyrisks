@@ -94,6 +94,8 @@ footer a{color:var(--ink-2)}
 .authform{display:grid;gap:12px;max-width:460px}
 .authform input{width:100%;font-size:16px;padding:10px 12px}
 .linkbtn{background:none!important;border:0!important;color:var(--ink-2)!important;text-decoration:underline;padding:9px 6px!important}
+.savebar{display:flex;justify-content:flex-end;margin-top:-4px}
+.savebar button{padding:9px 18px}
 .dash{gap:16px;grid-template-columns:minmax(0,1fr)}
 main.wrap{grid-template-columns:minmax(0,1fr)}
 .dstats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
@@ -188,6 +190,7 @@ main.wrap{grid-template-columns:minmax(0,1fr)}
       <div class="step"><b>1</b><h2 id="h-paste">Paste your holdings</h2></div>
       <p class="note">In IBKR (web or app), open Portfolio, select from <em>Your Holdings</em> down to <em>Total Cash</em>, copy, and paste here. Adding the account summary above it (Maintenance Margin, Excess Liquidity) adds a margin-call estimate.</p>
       <textarea id="paste" spellcheck="false" aria-label="Pasted holdings"></textarea>
+      <div class="savebar"><button id="save2" class="primary" type="button" hidden>Save portfolio</button></div>
       <p id="parseMsg" class="msg" role="status"></p>
       <div id="posBox" class="readback" hidden>
         <h3>All positions read from your paste</h3>

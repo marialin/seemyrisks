@@ -131,7 +131,7 @@ function showResult(a) {
   showReport(a);
   lastSummary = summaryText(a);
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(lastSummary);
-  $('download').disabled = false; $('save').disabled = !user || isSample();
+  $('download').disabled = false; $('save').disabled = !user || isSample(); $('save2').hidden = !user;
 }
 
 function showReport(a) {
@@ -173,8 +173,14 @@ $('wa').addEventListener('click', e => { if (!lastSummary) e.preventDefault(); e
 $('clear').onclick = () => { $('paste').value = ''; $('valDate').value = today(); $('sampleTag').hidden = true; overrides = {prices: {}, betas: {}}; $('unds').textContent = ''; $('parseMsg').textContent = ''; $('paste').focus(); };
 $('loadSample').onclick = () => { $('paste').value = SMR_SAMPLE; $('valDate').value = '2026-11-28'; $('sampleTag').hidden = false; overrides = {prices: {}, betas: {}}; run(); };
 $('run').onclick = run;
+$('save2').onclick = () => {
+  if (isSample() || !$('paste').value.trim()) { $('parseMsg').textContent = 'Paste your own holdings in the box first, then press Save portfolio.'; $('paste').focus(); return; }
+  clearTimeout(deb); run(); adoptUnsaved();
+  if ($('save').disabled) { $('parseMsg').textContent = 'Could not read these holdings. Check the list below the box, then try again.'; return; }
+  $('save').click();
+};
 $('analyse').onclick = () => { run(); adoptUnsaved(); if (current && $('sampleTag').hidden) $('h-result').scrollIntoView({behavior: 'smooth', block: 'start'}); };
-let deb; $('paste').addEventListener('input', () => { if (!$('sampleTag').hidden) $('valDate').value = today(); $('sampleTag').hidden = true; clearTimeout(deb); deb = setTimeout(() => { const pf = parseNow(); if (pf) fillUnderlyings(pf); }, 300); });
+let deb; $('paste').addEventListener('input', () => { if (!$('sampleTag').hidden) $('valDate').value = today(); $('sampleTag').hidden = true; clearTimeout(deb); deb = setTimeout(() => { const pf = parseNow(); if (pf) { fillUnderlyings(pf); run(); adoptUnsaved(); } }, 400); });
 ['driver', 'valDate', 'rate'].forEach(id => $(id).addEventListener('change', () => { if (current) run(); }));
 
 // ---------- saved reports (private per user, enforced by row-level security) ----------
@@ -190,7 +196,7 @@ $('save').onclick = async () => {
   if (!current || !user) return;
   if (isSample()) { $('actMsg').textContent = 'This is the example portfolio, so it cannot be saved as yours. Paste your own holdings first.'; return; }
   const a = current;
-  $('save').disabled = true; $('actMsg').textContent = 'Saving…';
+  $('save').disabled = true; $('save2').disabled = true; $('actMsg').textContent = 'Saving…'; $('parseMsg').textContent = 'Saving…';
   const {error} = await sb.from('reports').insert({
     label: `Portfolio of ${SMR.D(new Date(a.val))}`,
     paste: scrub($('paste').value).slice(0, 60000),
@@ -199,7 +205,8 @@ $('save').onclick = async () => {
     wipe_text: a.wipe != null ? `wiped out at ${a.driver} ${SMR.pct(a.wipe)}` : 'no wipe-out within −99%'
   });
   $('actMsg').textContent = error ? 'Could not save right now. Please try again.' : 'Saved as your portfolio. Only you can see it, and it opens here next time you sign in.';
-  $('save').disabled = false;
+  $('save').disabled = false; $('save2').disabled = false;
+  $('parseMsg').textContent = error ? 'Could not save right now. Please try again.' : 'Saved as your portfolio ✓ It will open here next time you sign in.';
   if (!error) { track('save_report'); loadSaved(); loadPortfolio(false); }
 };
 
@@ -517,12 +524,12 @@ function setUser(u) {
   if (!showTool) $('history').hidden = true;
   $('whoEmail').textContent = u ? 'Signed in as ' + (u.email || '') : '';
   if (!u) {
-    base = null;
+    base = null; $('save2').hidden = true;
     if (was) { showForm('inForm'); $('paste').value = SMR_SAMPLE; $('valDate').value = '2026-11-28'; $('sampleTag').hidden = false; overrides = {prices: {}, betas: {}}; run(); }
     return;
   }
   if (!showTool) return;
-  $('save').disabled = !current;
+  $('save').disabled = !current || isSample(); $('save2').hidden = false;
   if (!was || !base) { loadSaved(); loadPortfolio(true); }
 }
 
