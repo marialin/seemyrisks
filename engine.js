@@ -170,7 +170,12 @@ function money(v, d) {
   return s + 'US$' + Math.round(a).toLocaleString('en-US');
 }
 const full = v => (v < 0 ? '−' : '') + 'US$' + Math.round(Math.abs(v)).toLocaleString('en-US');
-const pct = (v, d) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d == null ? 0 : d) + '%';
+const pct = (v, d) => {
+  let k = d == null ? 0 : d;
+  // Never show 100% (or 0%) for something that is not exactly 100% (or 0): add decimals instead.
+  while (k < 3 && Math.abs(v) < 1 && Math.abs(v) > 0 && (Number(Math.abs(v * 100).toFixed(k)) >= 100 || Number(Math.abs(v * 100).toFixed(k)) === 0)) k++;
+  return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(k) + '%';
+};
 const px = v => v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const D = d => d.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 
