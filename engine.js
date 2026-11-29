@@ -192,6 +192,29 @@ function chartSVG(a) {
 <path d="${path('asis')}" fill="none" stroke="var(--s1)" stroke-width="3"/>${marks}
 <text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" class="axis-title">${a.driver} change from today${a.S0 > 0 ? ' (' + px(a.S0) + ')' : ''}</text></svg>`;
 }
+
+// ---------- past crashes, replayed on this portfolio ----------
+const CRASHES = {
+  QQQ: [['2020 Covid crash', 'Feb–Mar 2020', -0.28], ['2022 rate-rise bear market', 'Nov 2021–Dec 2022', -0.35], ['2008 financial crisis', 'Oct 2007–Mar 2009', -0.54], ['2000–02 dot-com crash', 'Mar 2000–Oct 2002', -0.83]],
+  SPY: [['2020 Covid crash', 'Feb–Mar 2020', -0.34], ['2022 rate-rise bear market', 'Jan–Oct 2022', -0.25], ['2008 financial crisis', 'Oct 2007–Mar 2009', -0.57], ['2000–02 dot-com crash', 'Mar 2000–Oct 2002', -0.49]]
+};
+function crashSVG(a) {
+  const list = CRASHES[a.driver] || CRASHES.QQQ;
+  const W = 760, L = 210, R = 150, rowH = 74, T = 10, H = T + list.length * rowH + 30;
+  const X = f => L + Math.min(Math.max(f, 0), 1) * (W - L - R);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const f = k / 4; g += `<line x1="${X(f)}" x2="${X(f)}" y1="${T}" y2="${H - 26}" stroke="var(--grid)"/><text x="${X(f)}" y="${H - 8}" text-anchor="middle" class="ax">−${f * 100}%</text>`; }
+  list.forEach(([name, when, m], i) => {
+    const y = T + i * rowH, v = a.value(m), loss = 1 - v / a.nlv, wiped = v <= 0;
+    const lab = wiped ? (v < -1000 ? `Wiped out, owes ${money(-v)}` : 'Wiped out') : `${pct(-loss)} · ${money(v)} left`;
+    g += `<text x="0" y="${y + 20}" class="nm">${esc(name)}</text><text x="0" y="${y + 38}" class="ax">${esc(when)}</text>
+<rect x="${L}" y="${y + 8}" width="${Math.max(2, X(loss) - L)}" height="20" rx="3" fill="var(--s1)"/>
+<text x="${X(loss) + 8}" y="${y + 23}" class="vl" fill="var(--s1)">${lab}</text>
+<rect x="${L}" y="${y + 34}" width="${Math.max(2, X(-m) - L)}" height="14" rx="3" fill="var(--s3)"/>
+<text x="${X(-m) + 8}" y="${y + 46}" class="ax">${a.driver} ${pct(m)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Loss in past crashes compared with ${a.driver}"><style>.nm{fill:var(--ink);font:600 14px var(--body)}.ax{fill:var(--muted);font:12px var(--mono)}.vl{font:700 14px var(--body)}</style>${g}</svg>`;
+}
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 
 const CSS = `:root{--bg:#e7e4df;--surface:#fff;--ink:#161412;--ink-2:#5d5853;--muted:#837d76;--rule:#cfcac2;--grid:#e3dfd9;--s1:#c8371e;--s2:#2b3a55;--s3:#9a948c;--danger-bg:#f8e7e3;--danger:#b3261e;--ok-bg:#e6f0e6;--ok:#2f6b3f;--display:"Schibsted Grotesk",system-ui,sans-serif;--body:"Schibsted Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
@@ -263,6 +286,11 @@ ${o.top || ''}
 <section class="facts">${facts.map(f => `<div class="fact ${f[2]}"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('')}</section>
 <section class="callout${a.commitment > a.cash ? '' : ' good'}"><p>${verdict}</p></section>
 ${o.mid || ''}
+<section class="panel"><h2>If a past crash happened again</h2>
+<p>Each red bar is what this portfolio would lose if ${a.driver} fell as much as it did in that crash, all at once. The grey bar is ${a.driver} itself. A red bar longer than the grey one means the portfolio falls harder than the market.</p>
+<div class="legend"><span><i style="background:var(--s1)"></i>This portfolio</span><span><i style="background:var(--s3)"></i>${a.driver} itself</span></div>
+${crashSVG(a)}
+<p class="small">Peak-to-trough falls of the ${a.driver === 'SPY' ? 'S&amp;P 500' : 'Nasdaq-100'}. Same method as the chart below: each holding moves with ${a.driver} by its beta; options repriced at today's volatility.</p></section>
 <section class="panel"><h2>Account value after a market move</h2>
 <p>Each line shows what would be left if ${a.driver} moves from today's level${a.S0 > 0 ? ' (' + px(a.S0) + ')' : ''} by the amount on the bottom axis. Below zero, the account would owe the broker money.</p>
 <div class="legend"><span><i style="background:var(--s1)"></i>As it is now</span>${a.puts.length ? '<span><i style="background:var(--s2)"></i>Sold puts bought back today</span>' : ''}<span><i style="background:var(--s3)"></i>Same money all in ${a.driver}</span></div>
