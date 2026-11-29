@@ -403,7 +403,7 @@ async function refreshPrices(quiet) {
   const syms = [...new Set(base.a0.legs.map(l => l.und).concat([base.a0.driver, 'QQQ', 'SPY']))];
   $('refreshBtn').disabled = true; $('dashMsg').textContent = 'Getting today\'s prices…';
   try {
-    const {data, error} = await sb.functions.invoke('quotes', {body: {symbols: syms}});
+    const {data, error} = await sb.functions.invoke(CFG.quotesFunction || 'quotes', {body: {symbols: syms}});
     if (error || !data || !data.prices) throw error || new Error('no prices');
     const prices = {}; for (const [k, v] of Object.entries(data.prices)) if (v > 0) prices[k] = v;
     if (!Object.keys(prices).length) throw new Error('no prices');
