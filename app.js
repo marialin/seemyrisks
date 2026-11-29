@@ -438,10 +438,13 @@ function friendly(err) {
 }
 function askCode(mode, email) {
   codeMode = mode; codeEmail = email;
-  $('codeTitle').textContent = mode === 'signup' ? 'Confirm your email' : 'Reset your password';
-  $('codeHelp').textContent = `We sent an email to ${email}. Tap the button in it (it brings you back here, signed in), or type the code from it below. It can take a minute; check your spam folder too.`;
-  $('code').value = ''; showForm('codeForm'); $('code').focus();
+  $('codeTitle').textContent = 'Check your email';
+  $('codeHelp').textContent = mode === 'signup'
+    ? `We sent an email to ${email}. Open it and tap "Confirm email address". It brings you back here, signed in. It can take a minute; check your spam folder too. You can close this tab.`
+    : `We sent an email to ${email}. Open it and tap the reset link. It brings you back here to choose a new password. It can take a minute; check your spam folder too.`;
+  $('code').value = ''; $('codeBox').hidden = true; $('codeBtn').hidden = true; $('haveCode').hidden = false; showForm('codeForm');
 }
+$('haveCode').onclick = () => { $('codeBox').hidden = false; $('codeBtn').hidden = false; $('haveCode').hidden = true; $('code').focus(); };
 $('tabIn').onclick = () => { authMsg(); showForm('inForm'); };
 $('tabUp').onclick = () => { authMsg(); showForm('upForm'); };
 $('forgotBtn').onclick = () => { authMsg(); $('fgEmail').value = $('inEmail').value; showForm('forgotForm'); };
